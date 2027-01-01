@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fb-zwroty-v1';
+const CACHE_NAME = 'fb-zwroty-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -27,7 +27,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Never cache API, Supabase, or non-GET calls
   if (
     event.request.method !== 'GET' ||
     url.pathname.startsWith('/.netlify/') ||

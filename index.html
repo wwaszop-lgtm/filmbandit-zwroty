@@ -3,71 +3,168 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0c10" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ZWROTY" />
   <title>ZWROTY — FILMBANDIT.STUDIO</title>
+  <meta name="theme-color" id="metaThemeColor" content="#eef1f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ZWROTY" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="stylesheet" href="/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
 </head>
-<body>
+<body data-theme="apple-light" class="is-light">
 
-  <!-- TOP BAR -->
-  <header class="topbar">
-    <div class="topbar-row">
-      <div class="brand">
-        <div class="brand-title">ZWROTY<span>.</span></div>
-        <div class="brand-sub">FILMBANDIT</div>
-      </div>
-      <div class="top-actions">
-        <button class="icon-btn" id="btn-pin-status" title="PIN do skanera AI">🔒 PIN</button>
-        <button class="icon-btn" id="btn-export-csv" title="Eksportuj rozliczenie CSV/Excel">📊 CSV</button>
-      </div>
-    </div>
+  <!-- ANIMATED THEME BACKGROUND STAGE (IDENTICAL TO DANE FV) -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-sun"></div>
+    <svg class="bg-palms" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice">
+      <g fill="#080312">
+        <path d="M55,800 Q72,620 40,460 L66,460 Q98,620 88,800 Z"/>
+        <path d="M52,465 Q-20,410 -40,480 Q10,455 52,475 Z"/>
+        <path d="M56,462 Q130,395 185,455 Q125,442 58,472 Z"/>
+        <path d="M54,458 Q15,365 75,320 Q60,390 60,465 Z"/>
+        <path d="M58,465 Q125,460 165,530 Q110,492 56,478 Z"/>
+        <path d="M945,800 Q925,610 958,440 L932,440 Q898,610 912,800 Z"/>
+        <path d="M946,445 Q1020,390 1040,465 Q990,438 946,458 Z"/>
+        <path d="M942,442 Q865,375 810,440 Q875,426 940,455 Z"/>
+        <path d="M944,438 Q985,345 920,305 Q940,375 938,446 Z"/>
+        <path d="M940,448 Q870,445 832,518 Q888,478 942,462 Z"/>
+      </g>
+    </svg>
+    <div class="bg-grid"></div>
+    <div class="bg-scanlines"></div>
+    <div class="bg-grain"></div>
+  </div>
 
-    <div class="project-bar">
-      <select class="project-select" id="project-select">
-        <option value="">Ładowanie projektów…</option>
-      </select>
-      <button class="btn-new-proj" id="btn-new-project">+ Projekt</button>
-    </div>
-  </header>
+  <div class="app-shell">
+    <!-- TOP HEADER (FILMBANDIT + IG + SETTINGS) -->
+    <header class="top-header">
+      <div class="brand-lockup">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <path d="m4 11 16-3-1-4a2 2 0 0 0-2.4-1.5L5.2 4.8A2 2 0 0 0 3.7 7.2L4 11Z"/>
+            <path d="m8.5 4.2 2 5.4"/><path d="m14.5 3 2 5.4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">FILMBANDIT<span>.STUDIO</span></div>
+          <div class="brand-sub">ZWROTY &amp; ZAKUPY</div>
+        </div>
+      </div>
 
-  <main class="container">
-    <!-- STATS STRIP -->
-    <section class="stats-grid" id="stats-strip">
-      <div class="stat-card">
-        <div class="stat-label">Wydane</div>
-        <div class="stat-val" id="stat-spent">0 zł</div>
+      <div class="header-actions">
+        <a class="ig-badge" href="https://www.instagram.com/filmbanditstudio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @filmbanditstudio">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+          </svg>
+          <span class="ig-handle">@filmbanditstudio</span>
+        </a>
+        <button class="icon-btn" id="btn-pin-status" title="PIN do skanera AI">🔒</button>
+        <button class="icon-btn" id="btn-open-export" title="Eksportuj ZIP ze zdjęciami / CSV / JSON">💾</button>
+        <button class="icon-btn" id="btn-open-settings" title="Motywy i ustawienia" aria-label="Motywy i ustawienia">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+          </svg>
+        </button>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Do zwrotu</div>
-        <div class="stat-val" id="stat-toreturn" style="color:var(--amber)">0 zł</div>
+    </header>
+
+    <!-- PROJECT BAR + STATS -->
+    <section class="glass-panel">
+      <div class="project-row">
+        <select class="project-select" id="project-select">
+          <option value="">Ładowanie projektów…</option>
+        </select>
+        <button class="pill-tool-btn primary" id="btn-new-project">+ Projekt</button>
+        <button class="pill-tool-btn" id="btn-share-project" title="Wyślij cały projekt do ekipy ze zdjęciami">📤 Wyślij projekt</button>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Zwrócone</div>
-        <div class="stat-val" id="stat-returned" style="color:var(--green)">0 zł</div>
-      </div>
-      <div class="stat-card" id="stat-urgent-card">
-        <div class="stat-label">Pilne ≤5d</div>
-        <div class="stat-val" id="stat-urgent">0</div>
+
+      <div class="stats-grid" id="stats-strip">
+        <div class="stat-card">
+          <div class="stat-label">Wydane</div>
+          <div class="stat-val" id="stat-spent">0 zł</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Do zwrotu</div>
+          <div class="stat-val" id="stat-toreturn" style="color:var(--warning)">0 zł</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Zwrócone</div>
+          <div class="stat-val" id="stat-returned" style="color:var(--success)">0 zł</div>
+        </div>
+        <div class="stat-card" id="stat-urgent-card">
+          <div class="stat-label">Pilne ≤5d</div>
+          <div class="stat-val" id="stat-urgent">0</div>
+        </div>
       </div>
     </section>
 
-    <!-- VIEW 1: ITEMS LIST -->
+    <!-- ==================== VIEW 1: FOLDERS + ITEMS ==================== -->
     <section class="view active" id="view-items">
+
+      <!-- FOLDERS / KAFELKI SECTION -->
+      <div id="folders-section">
+        <div class="section-head">
+          <span class="section-title">📁 Foldery / Sklepy / Rekwizytornie</span>
+          <div class="btn-row" style="gap:6px">
+            <button class="pill-tool-btn" id="btn-toggle-folder-reorder" title="Zmień kolejność kafelków">↕ Kolejność</button>
+            <button class="pill-tool-btn primary" id="btn-new-folder">+ Kafelek</button>
+          </div>
+        </div>
+
+        <div class="slider-row" id="folder-slider-row">
+          <span>Kafelki</span>
+          <input type="range" id="grid-slider" min="2" max="5" step="1" value="3" />
+          <span id="grid-label" style="min-width:68px;text-align:right;color:var(--text-primary)">3 w rzędzie</span>
+        </div>
+
+        <div class="tiles-grid" id="folders-grid"></div>
+      </div>
+
+      <!-- ACTIVE FOLDER HEADER (WHEN INSIDE A FOLDER) -->
+      <div class="folder-active-banner hidden" id="active-folder-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="pill-tool-btn" id="btn-exit-folder">← Foldery</button>
+            <div>
+              <div style="font-weight:900;font-size:16px" id="active-folder-title">Folder</div>
+              <div style="font-size:11.5px;color:var(--text-secondary)" id="active-folder-meta"></div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="gap:6px">
+          <button class="pill-tool-btn primary" id="btn-folder-batch-photos">📸 Wiele zdjęć</button>
+          <button class="pill-tool-btn" id="btn-folder-share">📤 Wyślij folder</button>
+          <button class="pill-tool-btn" id="btn-folder-edit">✏️ Edytuj</button>
+        </div>
+      </div>
+
+      <!-- SEARCH + BULK/REORDER TOOLS -->
       <div class="search-row">
-        <input type="search" class="input" id="search-input" placeholder="Szukaj po nazwie, sklepie, kolorze, tagu, EAN…" />
-        <button class="icon-btn" style="height:44px;padding:0 13px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
+        <input type="search" class="form-input" id="search-input" placeholder="Szukaj po nazwie, sklepie, kolorze, tagu, EAN…" />
+        <button class="icon-btn" style="height:42px;min-width:42px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px">
+        <button class="pill-tool-btn" id="btn-toggle-select">☑️ Zaznacz wiele</button>
+        <button class="pill-tool-btn" id="btn-toggle-item-reorder">↕ Przesuwaj rzeczy</button>
+        <button class="pill-tool-btn" id="btn-quick-batch-photos">📸 Import wielu zdjęć</button>
       </div>
 
       <div class="pills" id="status-filters">
         <button class="pill active" data-filter="all">Wszystkie</button>
         <button class="pill pill-urgent" data-filter="urgent">🔥 Pilne</button>
+        <button class="pill" data-filter="unfiled">Bez folderu</button>
         <button class="pill" data-filter="kupione">Kupione</button>
         <button class="pill" data-filter="na_planie">Na planie</button>
         <button class="pill" data-filter="do_zwrotu">Do zwrotu</button>
@@ -80,22 +177,38 @@
       </div>
     </section>
 
-    <!-- VIEW 2: SHOP MODE (ADD) -->
+    <!-- ==================== VIEW 2: SHOP MODE (ADD) ==================== -->
     <section class="view" id="view-add">
       <div class="hero-grid">
         <button class="hero-btn primary" id="act-scan-receipt">
           <div class="hero-icon">🧾</div>
           <div>
             <div class="hero-title">Skanuj paragon / fakturę (AI)</div>
-            <div class="hero-desc">Zrób fotkę kwitu — AI wyciągnie sklep, pozycje, ceny i termin zwrotu.</div>
+            <div class="hero-desc">Zrób fotkę kwitu — AI wyciągnie sklep, pozycje, ceny, termin zwrotu i przypnie do folderu.</div>
           </div>
         </button>
 
-        <button class="hero-btn cyan" id="act-add-item">
+        <button class="hero-btn primary" id="act-batch-photos">
+          <div class="hero-icon">📸</div>
+          <div>
+            <div class="hero-title">Hurtowy import zdjęć z telefonu</div>
+            <div class="hero-desc">Wrzuć naraz wiele fotek do wybranego folderu + hurtowe opisy / auto-porządkowanie AI.</div>
+          </div>
+        </button>
+
+        <button class="hero-btn" id="act-add-item">
           <div class="hero-icon">👕</div>
           <div>
-            <div class="hero-title">Dodaj rzecz + Foto AI / EAN</div>
-            <div class="hero-desc">Cykasz ciuch lub rekwizyt, AI samo go opisuje, możesz zeskanować metkę EAN.</div>
+            <div class="hero-title">Dodaj jedną rzecz + Foto AI / EAN</div>
+            <div class="hero-desc">Cykasz ciuch lub rekwizyt, AI samo go opisuje, skanujesz kod kreskowy z metki.</div>
+          </div>
+        </button>
+
+        <button class="hero-btn" id="act-new-folder-from-add">
+          <div class="hero-icon">📁</div>
+          <div>
+            <div class="hero-title">Nowy folder / kafelek (Sklep / Rekwizytornia)</div>
+            <div class="hero-desc">Dodaj kolorowy kafelek dla sklepu, wypożyczalni lub aktora i porządkuj w nim rzeczy.</div>
           </div>
         </button>
 
@@ -117,43 +230,76 @@
       </div>
     </section>
 
-    <!-- VIEW 3: VISUAL FINDER (REVERSE SEARCH) -->
+    <!-- ==================== VIEW 3: AI VISUAL FINDER ==================== -->
     <section class="view" id="view-find">
       <div class="card">
-        <div style="font-size:17px;font-weight:800;margin-bottom:6px">🔍 Znajdź paragon po rzeczy</div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:14px">
-          Trzymasz w ręku ciuch albo rekwizyt i nie wiesz z jakiego jest sklepu? Zrób mu fotkę lub zeskanuj metkę EAN — apka wskaże paragon i ile zostało dni na zwrot.
+        <div style="font-size:17px;font-weight:900;margin-bottom:6px">🔍 Znajdź paragon i szczegóły po rzeczy</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">
+          Trzymasz w ręku ciuch albo rekwizyt? Zrób mu fotkę lub zeskanuj metkę EAN — AI znajdzie dopasowania z podglądem <b>Szczegółów</b>, folderu i paragonu.
         </div>
         <div class="btn-row">
-          <button class="btn btn-cyan" id="btn-find-by-photo">📸 Zdjęcie rzeczy (AI)</button>
-          <button class="btn btn-ghost" id="btn-find-by-ean">🏷️ Skanuj EAN</button>
+          <button class="btn-primary" style="flex:1" id="btn-find-by-photo">📸 Zdjęcie rzeczy (AI)</button>
+          <button class="btn-secondary" id="btn-find-by-ean">🏷️ Skanuj EAN</button>
         </div>
       </div>
 
       <div id="find-results"></div>
     </section>
 
-    <!-- VIEW 4: RECEIPTS LIST -->
+    <!-- ==================== VIEW 4: RECEIPTS LIST ==================== -->
     <section class="view" id="view-receipts">
       <div id="receipts-list">
         <div class="loader-box"><div class="spinner"></div>Ładowanie paragonów…</div>
       </div>
     </section>
-  </main>
+
+    <!-- FOOTER WITH INSTAGRAM LINK -->
+    <footer class="app-footer">
+      <span>Chmura Supabase + Gemini AI • FILMBANDIT</span>
+      <a class="footer-ig" href="https://www.instagram.com/filmbanditstudio/" target="_blank" rel="noopener noreferrer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+        </svg>
+        @filmbanditstudio
+      </a>
+    </footer>
+  </div>
 
   <!-- HIDDEN FILE INPUTS -->
-  <input type="file" id="input-receipt-photo" accept="image/*" capture="environment" style="display:none" />
-  <input type="file" id="input-item-photo" accept="image/*" capture="environment" style="display:none" />
-  <input type="file" id="input-find-photo" accept="image/*" capture="environment" style="display:none" />
-  <input type="file" id="input-manual-receipt-photo" accept="image/*" capture="environment" style="display:none" />
+  <input type="file" id="input-receipt-photo" accept="image/*" capture="environment" class="hidden" />
+  <input type="file" id="input-item-photo" accept="image/*" class="hidden" />
+  <input type="file" id="input-find-photo" accept="image/*" capture="environment" class="hidden" />
+  <input type="file" id="input-manual-receipt-photo" accept="image/*" class="hidden" />
+  <input type="file" id="input-folder-photo" accept="image/*" class="hidden" />
+  <input type="file" id="input-batch-photos" accept="image/*" multiple class="hidden" />
+  <input type="file" id="input-import-json" accept="application/json" class="hidden" />
 
-  <!-- BOTTOM NAV -->
-  <nav class="bottom-nav">
+  <!-- LEFT-ALIGNED BULK SELECTION BAR (NEVER OVERLAPS BOTTOM-RIGHT NETLIFY LOGO) -->
+  <div class="bulk-bar" id="bulk-bar">
+    <div class="bulk-top">
+      <span id="bulk-count-label">Zaznaczono: 0</span>
+      <div style="display:flex;gap:8px">
+        <button class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-select-all">Wszystkie</button>
+        <button class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-cancel">Anuluj</button>
+      </div>
+    </div>
+    <div class="bulk-actions">
+      <button class="btn-secondary btn-sm" id="btn-bulk-move">📁 Przenieś</button>
+      <button class="btn-amber btn-sm" id="btn-bulk-status">🏷️ Status</button>
+      <button class="btn-primary btn-sm" id="btn-bulk-share">📤 Wyślij</button>
+      <button class="btn-danger btn-sm" id="btn-bulk-delete">🗑️ Usuń</button>
+    </div>
+  </div>
+
+  <!-- LEFT-ALIGNED BOTTOM NAVIGATION DOCK (78px EMPTY MARGIN ON BOTTOM-RIGHT FOR NETLIFY LOGO) -->
+  <nav class="bottom-dock" aria-label="Nawigacja">
     <button class="nav-btn active" data-view="items">
       <span class="ico">📦</span>
       <span>Rzeczy</span>
     </button>
-    <button class="nav-btn nav-add" data-view="add">
+    <button class="nav-btn" data-view="add">
       <span class="ico">➕</span>
       <span>Dodaj</span>
     </button>
@@ -167,26 +313,203 @@
     </button>
   </nav>
 
-  <!-- MODAL: NEW PROJECT -->
+  <!-- ==================== MODAL: ITEM DETAILS (READ VIEW + QUICK ACTIONS) ==================== -->
+  <div class="modal-backdrop" id="modal-detail">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="detail-title">Szczegóły rzeczy</h2>
+        <button class="sheet-close" data-close="modal-detail">×</button>
+      </div>
+
+      <div class="detail-photo-box hidden" id="detail-photo-box" title="Stuknij, aby powiększyć">
+        <img id="detail-photo-img" alt="Zdjęcie przedmiotu" />
+      </div>
+
+      <div style="margin-bottom:10px">
+        <div class="form-label" style="margin-bottom:5px">Szybka zmiana statusu</div>
+        <div class="status-bar-edit" id="detail-status-chips">
+          <button type="button" class="status-chip" data-st="kupione">Kupione</button>
+          <button type="button" class="status-chip" data-st="na_planie">Na planie</button>
+          <button type="button" class="status-chip" data-st="do_zwrotu">Do zwrotu</button>
+          <button type="button" class="status-chip" data-st="zwrocone">Zwrócone</button>
+          <button type="button" class="status-chip" data-st="zostaje">Zostaje</button>
+        </div>
+      </div>
+
+      <div class="detail-kv-grid" id="detail-kv-grid"></div>
+
+      <div id="detail-tags-wrap" style="margin-bottom:10px"></div>
+      <div id="detail-notes-box" class="card hidden" style="margin-bottom:12px;font-size:13.5px"></div>
+
+      <button class="btn-amber hidden" id="btn-detail-receipt" style="width:100%;margin-bottom:10px">
+        🧾 Pokaż zdjęcie paragonu (do zwrotu w kasie)
+      </button>
+
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn-primary" id="btn-detail-edit">✏️ Edytuj</button>
+        <button class="btn-secondary" id="btn-detail-share">📤 Wyślij (QR/Link)</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn-secondary" id="btn-detail-copy">📋 Kopiuj opis</button>
+        <button class="btn-danger" id="btn-detail-delete">🗑️ Usuń</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW / EDIT FOLDER (KAFELEK) ==================== -->
+  <div class="modal-backdrop" id="modal-folder">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="folder-modal-title">Nowy kafelek / folder</h2>
+        <button class="sheet-close" data-close="modal-folder">×</button>
+      </div>
+      <form id="form-folder">
+        <input type="hidden" id="folder-id" />
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nazwa (sklep / rekwizytornia) *</label>
+            <input class="form-input" id="folder-name" required placeholder="np. ZARA / WFDIF / Kostium Janek" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ikona (emoji)</label>
+            <input class="form-input" id="folder-icon" value="📁" maxlength="4" style="text-align:center;font-size:20px" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Kolor kafelka</label>
+          <div class="swatches-grid" id="folder-color-swatches"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Zdjęcie w tle kafelka (opcjonalnie)</label>
+          <div class="img-preview-box hidden" id="folder-preview-wrap">
+            <img id="folder-preview-img" alt="Tło folderu" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary btn-sm" id="btn-folder-pick-photo">📷 Wybierz zdjęcie</button>
+            <button type="button" class="btn-danger btn-sm hidden" id="btn-folder-clear-photo">Usuń zdjęcie</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notatka / adres wypożyczalni (opcjonalnie)</label>
+          <input class="form-input" id="folder-notes" placeholder="np. Złote Tarasy, kaucja 500 zł" />
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn-primary" style="flex:2">💾 Zapisz kafelek</button>
+          <button type="button" class="btn-danger hidden" style="flex:1" id="btn-delete-folder">Usuń</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BATCH PHOTO IMPORT ==================== -->
+  <div class="modal-backdrop" id="modal-batch">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">📸 Hurtowy import zdjęć</h2>
+        <button class="sheet-close" data-close="modal-batch">×</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Docelowy kafelek / folder</label>
+          <select class="form-input" id="batch-folder-select"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Wspólny status</label>
+          <select class="form-input" id="batch-status">
+            <option value="kupione">Kupione</option>
+            <option value="na_planie">Na planie</option>
+            <option value="do_zwrotu">Do zwrotu</option>
+            <option value="zwrocone">Zwrócone</option>
+            <option value="zostaje">Zostaje</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Kategoria</label>
+          <select class="form-input" id="batch-category">
+            <option value="odzież">Odzież</option>
+            <option value="obuwie">Obuwie</option>
+            <option value="dodatki">Dodatki</option>
+            <option value="rekwizyt">Rekwizyt</option>
+            <option value="wnętrza">Wnętrza</option>
+            <option value="inne">Inne</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cena (zł)</label>
+          <input class="form-input" type="number" step="0.01" id="batch-price" value="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Zwrot do</label>
+          <input class="form-input" type="date" id="batch-deadline" />
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px;margin-bottom:10px">
+        <div class="form-label" style="margin-bottom:6px">Hurtowy opis i porządkowanie</div>
+        <div class="grid-2" style="margin-bottom:8px">
+          <input class="form-input" id="batch-prefix" placeholder="Prefiks nazwy (np. Kostium Janek)" />
+          <input class="form-input" id="batch-common-note" placeholder="Wspólny opis / uwaga do wszystkich" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-batch-apply-text">🔢 Zastosuj opis &amp; ponumeruj</button>
+          <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-batch-ai-describe">✨ Opisz &amp; uporządkuj AI</button>
+        </div>
+        <div id="batch-progress-wrap" class="hidden" style="margin-top:8px">
+          <div style="font-size:12px;font-weight:700" id="batch-progress-text">Przetwarzam…</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="batch-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong style="font-size:12.5px;color:var(--text-secondary)" id="batch-count-title">Wybrane zdjęcia (0)</strong>
+        <button type="button" class="btn-secondary btn-sm" id="btn-batch-add-more">+ Dorzuć zdjęcia</button>
+      </div>
+
+      <div id="batch-list" style="max-height:36vh;overflow-y:auto;margin-bottom:12px"></div>
+
+      <button type="button" class="btn-primary" id="btn-batch-save-all">💾 Zapisz wszystkie do folderu</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BULK MOVE / BULK STATUS ==================== -->
+  <div class="modal-backdrop" id="modal-bulk-action">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="bulk-modal-title">Akcja hurtowa</h2>
+        <button class="sheet-close" data-close="modal-bulk-action">×</button>
+      </div>
+      <div id="bulk-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW PROJECT ==================== -->
   <div class="modal-backdrop" id="modal-project">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">Nowy projekt / produkcja</div>
-        <button class="close-btn" data-close="modal-project">×</button>
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">Nowy projekt / produkcja</h2>
+        <button class="sheet-close" data-close="modal-project">×</button>
       </div>
       <form id="form-project">
-        <div class="field">
-          <label>Nazwa projektu *</label>
-          <input class="input" id="proj-name" required placeholder="np. Reklama Bank / Serial Netflix" />
+        <div class="form-group">
+          <label class="form-label">Nazwa projektu *</label>
+          <input class="form-input" id="proj-name" required placeholder="np. Reklama Bank / Serial Netflix" />
         </div>
         <div class="grid-2">
-          <div class="field">
-            <label>Dom produkcyjny / Klient</label>
-            <input class="input" id="proj-client" placeholder="np. Papaya / Dobro" />
+          <div class="form-group">
+            <label class="form-label">Dom produkcyjny / Klient</label>
+            <input class="form-input" id="proj-client" placeholder="np. Papaya / Dobro" />
           </div>
-          <div class="field">
-            <label>Pion</label>
-            <select class="input" id="proj-dept">
+          <div class="form-group">
+            <label class="form-label">Pion</label>
+            <select class="form-input" id="proj-dept">
               <option value="kostiumy">Kostiumy / Garderoba</option>
               <option value="rekwizyty">Rekwizyty</option>
               <option value="scenografia">Scenografia</option>
@@ -195,116 +518,125 @@
           </div>
         </div>
         <div class="grid-2">
-          <div class="field">
-            <label>Domyślny termin zwrotu (dni)</label>
-            <input class="input" type="number" id="proj-days" value="30" min="1" max="365" />
+          <div class="form-group">
+            <label class="form-label">Domyślny termin zwrotu (dni)</label>
+            <input class="form-input" type="number" id="proj-days" value="30" min="1" max="365" />
           </div>
-          <div class="field">
-            <label>Budżet / Zaliczka (zł)</label>
-            <input class="input" type="number" step="0.01" id="proj-budget" placeholder="opcjonalnie" />
+          <div class="form-group">
+            <label class="form-label">Budżet / Zaliczka (zł)</label>
+            <input class="form-input" type="number" step="0.01" id="proj-budget" placeholder="opcjonalnie" />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Utwórz projekt</button>
+        <button type="submit" class="btn-primary">Utwórz projekt</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: RECEIPT REVIEW (AFTER AI SCAN OR MANUAL) -->
+  <!-- ==================== MODAL: RECEIPT REVIEW ==================== -->
   <div class="modal-backdrop" id="modal-receipt-review">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title" id="receipt-modal-title">Paragon / Faktura</div>
-        <button class="close-btn" data-close="modal-receipt-review">×</button>
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="receipt-modal-title">Paragon / Faktura</h2>
+        <button class="sheet-close" data-close="modal-receipt-review">×</button>
       </div>
-      <div id="receipt-review-loader" class="loader-box" style="display:none">
+      <div id="receipt-review-loader" class="loader-box hidden">
         <div class="spinner"></div>
         <div id="receipt-loader-msg">AI czyta paragon…</div>
       </div>
-      <form id="form-receipt-save" style="display:none">
-        <div class="img-preview-box" id="rec-preview-wrap" style="display:none">
+      <form id="form-receipt-save" class="hidden">
+        <div class="img-preview-box hidden" id="rec-preview-wrap">
           <img id="rec-preview-img" alt="Podgląd paragonu" />
         </div>
-        <div class="field" id="rec-manual-photo-row" style="display:none">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-attach-manual-receipt-photo">📸 Dodaj zdjęcie paragonu</button>
+        <div class="form-group hidden" id="rec-manual-photo-row">
+          <button type="button" class="btn-secondary btn-sm" id="btn-attach-manual-receipt-photo">📸 Dodaj zdjęcie paragonu</button>
         </div>
         <div class="grid-2">
-          <div class="field">
-            <label>Sklep *</label>
-            <input class="input" id="rec-store" required placeholder="np. ZARA" />
+          <div class="form-group">
+            <label class="form-label">Sklep *</label>
+            <input class="form-input" id="rec-store" required placeholder="np. ZARA" />
           </div>
-          <div class="field">
-            <label>Typ dokumentu</label>
-            <select class="input" id="rec-type">
+          <div class="form-group">
+            <label class="form-label">Typ dokumentu</label>
+            <select class="form-input" id="rec-type">
               <option value="paragon">Paragon</option>
               <option value="faktura">Faktura VAT</option>
             </select>
           </div>
         </div>
+        <div class="form-group">
+          <label class="form-label">Przypisz pozycje do folderu / kafelka</label>
+          <select class="form-input" id="rec-folder-select"></select>
+        </div>
         <div class="grid-3">
-          <div class="field">
-            <label>Data zakupu</label>
-            <input class="input" type="date" id="rec-date" />
+          <div class="form-group">
+            <label class="form-label">Data zakupu</label>
+            <input class="form-input" type="date" id="rec-date" />
           </div>
-          <div class="field">
-            <label>Zwrot do</label>
-            <input class="input" type="date" id="rec-deadline" />
+          <div class="form-group">
+            <label class="form-label">Zwrot do</label>
+            <input class="form-input" type="date" id="rec-deadline" />
           </div>
-          <div class="field">
-            <label>Suma (zł)</label>
-            <input class="input" type="number" step="0.01" id="rec-total" />
+          <div class="form-group">
+            <label class="form-label">Suma (zł)</label>
+            <input class="form-input" type="number" step="0.01" id="rec-total" />
           </div>
         </div>
-        <div class="field">
-          <label>Nr paragonu / faktury (opcjonalnie)</label>
-          <input class="input" id="rec-number" placeholder="np. FV/2026/12/01" />
+        <div class="form-group">
+          <label class="form-label">Nr paragonu / faktury (opcjonalnie)</label>
+          <input class="form-input" id="rec-number" placeholder="np. FV/2027/01/01" />
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
-          <strong style="font-size:13px;text-transform:uppercase;color:var(--muted)">Pozycje z paragonu</strong>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-add-scan-row">+ Dodaj pozycję</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px">
+          <strong class="form-label" style="margin:0">Pozycje z paragonu</strong>
+          <button type="button" class="btn-secondary btn-sm" id="btn-add-scan-row">+ Dodaj pozycję</button>
         </div>
         <div id="scan-items-container"></div>
 
-        <div class="field" style="margin-top:10px">
-          <label>Notatki</label>
-          <input class="input" id="rec-notes" placeholder="np. płatność kartą produkcji / zaliczka" />
+        <div class="form-group" style="margin-top:8px">
+          <label class="form-label">Notatki</label>
+          <input class="form-input" id="rec-notes" placeholder="np. karta produkcji / zaliczka" />
         </div>
-        <button type="submit" class="btn btn-primary" id="btn-save-receipt">💾 Zapisz paragon i pozycje</button>
+        <button type="submit" class="btn-primary" id="btn-save-receipt">💾 Zapisz paragon i pozycje</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: ADD / EDIT ITEM -->
+  <!-- ==================== MODAL: ADD / EDIT ITEM ==================== -->
   <div class="modal-backdrop" id="modal-item">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title" id="item-modal-title">Dodaj przedmiot</div>
-        <button class="close-btn" data-close="modal-item">×</button>
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="item-modal-title">Dodaj przedmiot</h2>
+        <button class="sheet-close" data-close="modal-item">×</button>
       </div>
       <form id="form-item">
         <input type="hidden" id="item-id" />
 
-        <div class="img-preview-box" id="item-preview-wrap" style="display:none">
+        <div class="img-preview-box hidden" id="item-preview-wrap">
           <img id="item-preview-img" alt="Zdjęcie przedmiotu" />
         </div>
 
-        <div class="btn-row" style="margin-bottom:12px">
-          <button type="button" class="btn btn-cyan btn-sm" style="flex:1" id="btn-item-take-photo">📸 Foto + Auto-tag AI</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-item-scan-ean">🏷️ Skanuj EAN</button>
+        <div class="btn-row" style="margin-bottom:11px">
+          <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-item-take-photo">📸 Foto + Auto-tag AI</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-item-scan-ean">🏷️ Skanuj EAN</button>
         </div>
 
-        <div id="item-ai-loading" class="loader-box" style="display:none;padding:12px">
+        <div id="item-ai-loading" class="loader-box hidden" style="padding:10px">
           <div class="spinner" style="width:24px;height:24px"></div>
-          <div style="font-size:13px">AI opisuje przedmiot…</div>
+          <div style="font-size:12.5px">AI opisuje przedmiot…</div>
         </div>
 
-        <div class="field">
-          <label>Nazwa przedmiotu *</label>
-          <input class="input" id="item-name" required placeholder="np. Marynarka czarna wełniana" />
+        <div class="form-group">
+          <label class="form-label">Nazwa przedmiotu *</label>
+          <input class="form-input" id="item-name" required placeholder="np. Marynarka czarna wełniana" />
         </div>
 
-        <div class="field">
-          <label>Status</label>
+        <div class="form-group">
+          <label class="form-label">Kafelek / Folder</label>
+          <select class="form-input" id="item-folder-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status</label>
           <div class="status-bar-edit" id="item-status-chips">
             <button type="button" class="status-chip" data-st="kupione">Kupione</button>
             <button type="button" class="status-chip" data-st="na_planie">Na planie</button>
@@ -316,24 +648,24 @@
         </div>
 
         <div class="grid-3">
-          <div class="field">
-            <label>Cena (zł)</label>
-            <input class="input" type="number" step="0.01" id="item-price" value="0" />
+          <div class="form-group">
+            <label class="form-label">Cena (zł)</label>
+            <input class="form-input" type="number" step="0.01" id="item-price" value="0" />
           </div>
-          <div class="field">
-            <label>Ilość</label>
-            <input class="input" type="number" id="item-qty" value="1" min="1" />
+          <div class="form-group">
+            <label class="form-label">Ilość</label>
+            <input class="form-input" type="number" id="item-qty" value="1" min="1" />
           </div>
-          <div class="field">
-            <label>Rozmiar</label>
-            <input class="input" id="item-size" placeholder="M / 42" />
+          <div class="form-group">
+            <label class="form-label">Rozmiar</label>
+            <input class="form-input" id="item-size" placeholder="M / 42" />
           </div>
         </div>
 
         <div class="grid-2">
-          <div class="field">
-            <label>Kategoria</label>
-            <select class="input" id="item-category">
+          <div class="form-group">
+            <label class="form-label">Kategoria</label>
+            <select class="form-input" id="item-category">
               <option value="odzież">Odzież</option>
               <option value="obuwie">Obuwie</option>
               <option value="dodatki">Dodatki</option>
@@ -342,93 +674,207 @@
               <option value="inne">Inne</option>
             </select>
           </div>
-          <div class="field">
-            <label>Kolor</label>
-            <input class="input" id="item-color" placeholder="np. czarny" />
+          <div class="form-group">
+            <label class="form-label">Kolor</label>
+            <input class="form-input" id="item-color" placeholder="np. czarny" />
           </div>
         </div>
 
         <div class="grid-2">
-          <div class="field">
-            <label>Kod EAN / metka</label>
-            <input class="input" id="item-ean" placeholder="np. 5901234567890" />
+          <div class="form-group">
+            <label class="form-label">Kod EAN / metka</label>
+            <input class="form-input" id="item-ean" placeholder="np. 5901234567890" />
           </div>
-          <div class="field">
-            <label>Termin zwrotu</label>
-            <input class="input" type="date" id="item-deadline" />
+          <div class="form-group">
+            <label class="form-label">Termin zwrotu</label>
+            <input class="form-input" type="date" id="item-deadline" />
           </div>
         </div>
 
-        <div class="field">
-          <label>Przypisany paragon / sklep</label>
-          <select class="input" id="item-receipt-select">
-            <option value="">— Brak przypisanego paragonu —</option>
-          </select>
+        <div class="form-group">
+          <label class="form-label">Przypisany paragon / sklep</label>
+          <select class="form-input" id="item-receipt-select"></select>
         </div>
 
-        <div id="item-linked-receipt-box" style="display:none;margin-bottom:12px">
-          <button type="button" class="btn btn-amber btn-sm" style="width:100%" id="btn-view-linked-receipt">🧾 Pokaż zdjęcie paragonu (do zwrotu w kasie)</button>
+        <div id="item-linked-receipt-box" class="hidden" style="margin-bottom:10px">
+          <button type="button" class="btn-amber btn-sm" style="width:100%" id="btn-view-linked-receipt">🧾 Pokaż zdjęcie paragonu</button>
         </div>
 
-        <div class="field">
-          <label>Tagi (po przecinku)</label>
-          <input class="input" id="item-tags" placeholder="kurtka, skóra, zamek, męska" />
+        <div class="form-group">
+          <label class="form-label">Tagi (po przecinku)</label>
+          <input class="form-input" id="item-tags" placeholder="kurtka, skóra, zamek" />
         </div>
 
-        <div class="field">
-          <label>Opis AI / Notatki</label>
-          <textarea class="input" rows="2" id="item-notes" placeholder="Aktor, scena, cechy szczególne…"></textarea>
+        <div class="form-group">
+          <label class="form-label">Opis AI / Notatki</label>
+          <textarea class="form-textarea" id="item-notes" placeholder="Aktor, scena, cechy szczególne…"></textarea>
         </div>
 
         <div class="btn-row">
-          <button type="submit" class="btn btn-primary" style="flex:2">💾 Zapisz</button>
-          <button type="button" class="btn btn-danger-outline" style="flex:1;display:none" id="btn-delete-item">Usuń</button>
+          <button type="submit" class="btn-primary" style="flex:2">💾 Zapisz</button>
+          <button type="button" class="btn-danger hidden" style="flex:1" id="btn-delete-item">Usuń</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: EAN SCANNER -->
+  <!-- ==================== MODAL: SHARE (QR + LINK WITH PHOTOS) ==================== -->
+  <div class="modal-backdrop" id="modal-share">
+    <div class="sheet" style="text-align:center">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="share-modal-title">Udostępnij pakiet</h2>
+        <button class="sheet-close" data-close="modal-share">×</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin:0 0 10px" id="share-modal-desc">
+        Kolega może zeskanować kod QR albo kliknąć link — wszystko wpadnie do jego apki razem ze zdjęciami!
+      </p>
+      <div class="qr-box" id="qr-container"></div>
+      <div class="grid-2" style="margin-top:8px">
+        <button class="btn-primary" id="btn-native-share">Wyślij link</button>
+        <button class="btn-secondary" id="btn-copy-share-link">Kopiuj link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECEIVE SHARED LINK ==================== -->
+  <div class="modal-backdrop" id="modal-receive-share">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="receive-share-title">Odebrano udostępniony pakiet</h2>
+        <button class="sheet-close" data-close="modal-receive-share">×</button>
+      </div>
+      <div id="receive-share-summary" class="card" style="font-size:13.5px;margin-bottom:12px"></div>
+      <div class="btn-row" style="flex-direction:column">
+        <button class="btn-primary" id="btn-import-share-new-proj">✨ Zaimportuj jako nowy projekt (ze zdjęciami)</button>
+        <button class="btn-secondary" id="btn-import-share-current-proj">➕ Dodaj do aktualnego projektu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EXPORT & BACKUP (WITH PHOTOS) ==================== -->
+  <div class="modal-backdrop" id="modal-export">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">💾 Zapisz i eksportuj (ze zdjęciami)</h2>
+        <button class="sheet-close" data-close="modal-export">×</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">📦 Pełna paczka ZIP ze zdjęciami (.zip)</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
+          Pobiera jedno archiwum zawierające: wszystkie zdjęcia rzeczy i paragonów (JPG), arkusz rozliczenia <b>CSV (Excel)</b>, wizualny <b>katalog HTML do druku/PDF</b> oraz pełną kopię JSON.
+        </div>
+        <div id="zip-progress-wrap" class="hidden">
+          <div style="font-size:12px;font-weight:700" id="zip-progress-text">Pakuję zdjęcia…</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="zip-progress-fill"></div></div>
+        </div>
+        <button class="btn-primary" id="btn-export-zip">📦 Pobierz paczkę ZIP ze zdjęciami</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">📊 Zestawienie CSV (polski Excel)</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
+          Szybka tabela dla produkcji z folderami, statusami, kwotami, terminami i linkami do zdjęć.
+        </div>
+        <button class="btn-secondary" style="width:100%" id="btn-export-csv">📊 Pobierz plik CSV</button>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">🔄 Kopia zapasowa projektu (JSON ze zdjęciami)</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
+          Zapisz cały projekt do pliku lub wczytaj wcześniej zapisaną kopię na dowolnym koncie.
+        </div>
+        <div class="grid-2">
+          <button class="btn-secondary" id="btn-export-json">⬇️ Zapisz JSON</button>
+          <button class="btn-secondary" id="btn-import-json">⬆️ Wczytaj JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS & THEMES (100% DANE FV) ==================== -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">Wygląd i ustawienia</h2>
+        <button class="sheet-close" data-close="modal-settings">×</button>
+      </div>
+
+      <div class="status-pill" id="ai-status-pill">Sprawdzam status Skanera AI…</div>
+
+      <div class="form-label" style="margin-bottom:8px">Motyw graficzny</div>
+      <div class="themes-grid" id="themes-grid"></div>
+
+      <button class="btn-secondary" id="btn-apply-palette-all" style="width:100%;margin-bottom:14px">
+        Zastosuj paletę motywu do wszystkich kafelków
+      </button>
+
+      <div class="form-label" style="margin-bottom:6px">PIN do Skanera AI</div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <input class="form-input" id="settings-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="Wpisz PIN (np. 1916)" />
+        <button type="button" class="btn-secondary" id="btn-save-settings-pin" style="white-space:nowrap">Zapisz</button>
+      </div>
+
+      <div class="form-label" style="margin-bottom:8px">Własne kolory (nadpisują motyw)</div>
+      <div class="grid-3" style="margin-bottom:10px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px">
+          Tło
+          <input type="color" id="custom-bg" value="#eef1f7" style="width:100%;height:36px;border:none;border-radius:10px;background:transparent" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px">
+          Akcent 1
+          <input type="color" id="custom-accent" value="#007aff" style="width:100%;height:36px;border:none;border-radius:10px;background:transparent" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px">
+          Akcent 2
+          <input type="color" id="custom-accent-2" value="#5856d6" style="width:100%;height:36px;border:none;border-radius:10px;background:transparent" />
+        </label>
+      </div>
+      <button class="btn-secondary" id="btn-reset-custom-colors" style="width:100%">Przywróć domyślne kolory motywu</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EAN SCANNER ==================== -->
   <div class="modal-backdrop" id="modal-ean">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">🏷️ Skanuj kod EAN z metki</div>
-        <button class="close-btn" id="btn-close-ean">×</button>
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">🏷️ Skanuj kod EAN z metki</h2>
+        <button class="sheet-close" id="btn-close-ean">×</button>
       </div>
       <div id="ean-reader"></div>
-      <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">
+      <div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:10px">
         Skieruj aparat na kod kreskowy z metki lub opakowania (EAN-13 / EAN-8 / CODE-128).
       </div>
     </div>
   </div>
 
-  <!-- MODAL: PIN -->
+  <!-- ==================== MODAL: PIN ==================== -->
   <div class="modal-backdrop" id="modal-pin">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">🔒 PIN do skanera AI</div>
-        <button class="close-btn" data-close="modal-pin">×</button>
+    <div class="sheet" style="text-align:center">
+      <div class="sheet-header">
+        <h2 class="sheet-title">🔒 PIN do Skanera AI</h2>
+        <button class="sheet-close" data-close="modal-pin">×</button>
       </div>
-      <div style="font-size:13px;color:var(--muted);margin-bottom:12px">
-        Wpisz 4-cyfrowy PIN, żeby odblokować skanowanie paragonów, auto-tagowanie zdjęć i szukanie wizualne AI. Zapisze się na tym urządzeniu.
-      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px">
+        Wpisz PIN, żeby odblokować skanowanie paragonów, hurtowe opisy AI i szukanie wizualne.
+      </p>
       <form id="form-pin">
-        <div class="field">
-          <input class="input" type="password" inputmode="numeric" maxlength="8" id="pin-input" placeholder="Wpisz PIN…" style="font-size:22px;text-align:center;letter-spacing:0.3em" required />
+        <div class="form-group">
+          <input class="form-input" type="password" inputmode="numeric" maxlength="10" id="pin-input" placeholder="••••" style="font-size:24px;font-weight:900;text-align:center;letter-spacing:0.3em" required />
         </div>
-        <button type="submit" class="btn btn-primary">Odblokuj AI</button>
+        <button type="submit" class="btn-primary">Odblokuj AI</button>
       </form>
     </div>
   </div>
 
-  <!-- FULLSCREEN RECEIPT IMAGE VIEWER -->
-  <div class="receipt-full-overlay" id="receipt-viewer">
+  <!-- FULLSCREEN IMAGE VIEWER -->
+  <div class="full-overlay" id="image-viewer">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div id="receipt-viewer-title" style="font-weight:800;font-size:15px">Paragon</div>
-      <button class="close-btn" id="btn-close-viewer">×</button>
+      <div id="image-viewer-title" style="font-weight:800;font-size:15px;color:#fff">Podgląd</div>
+      <button class="sheet-close" id="btn-close-viewer" style="background:rgba(255,255,255,0.2);color:#fff">×</button>
     </div>
-    <div class="receipt-full-img-wrap">
-      <img id="receipt-viewer-img" alt="Paragon" />
+    <div class="full-overlay-body">
+      <img id="image-viewer-img" alt="Powiększone zdjęcie" />
     </div>
   </div>
 

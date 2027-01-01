@@ -1,6 +1,6 @@
 {
   "name": "filmbandit-zwroty",
-  "version": "1.0.0",
-  "description": "ZWROTY - PWA do katalogowania zakupow, paragonow i zwrotow na planie filmowym (FILMBANDIT.STUDIO)",
+  "version": "2.0.0",
+  "description": "ZWROTY v2 - PWA FILMBANDIT.STUDIO (Supabase + Gemini AI + Motywy + Foldery + Eksport ZIP ze zdjeciami)",
   "private": true
 }

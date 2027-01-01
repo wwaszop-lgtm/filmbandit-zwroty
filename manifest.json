@@ -1,12 +1,12 @@
 {
   "name": "ZWROTY — FILMBANDIT.STUDIO",
   "short_name": "ZWROTY",
-  "description": "Katalog zakupów, paragonów, kodów EAN i zwrotówek na plan filmowy.",
+  "description": "Katalog zakupów, folderów, paragonów, kodów EAN i zwrotówek na plan filmowy.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0c10",
-  "theme_color": "#0b0c10",
+  "background_color": "#eef1f7",
+  "theme_color": "#eef1f7",
   "icons": [
     {
       "src": "/icon-192.png",

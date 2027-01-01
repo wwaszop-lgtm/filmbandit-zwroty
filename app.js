@@ -1,9 +1,11 @@
-// ========================================================
-// ZWROTY — FILMBANDIT.STUDIO (Supabase + Gemini AI PWA)
-// ========================================================
+// =========================================================================
+// ZWROTY v2 — FILMBANDIT.STUDIO (Supabase + Gemini AI + Motywy Dane FV)
+// =========================================================================
 const SUPABASE_URL = "https://jmnsdixlspqjkgnctxgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gZeOOBP4n2Kj_eIbw-gzEA_H2tzaxT9";
 const AI_ENDPOINT = "/.netlify/functions/ai";
+const SETTINGS_KEY = "fb_zwroty_settings_v2";
+const PIN_KEY = "fb_zwroty_pin";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -15,27 +17,59 @@ const STATUS_LABELS = {
   zostaje: "Zostaje"
 };
 
+// Exact 8 themes from Dane FV
+const THEMES = [
+  { id: "apple-light", name: "Apple Glass Jasny", light: true, metaColor: "#eef1f7", dots: ["#007aff", "#5856d6", "#ffffff"], palette: ["linear-gradient(135deg, #007aff, #5856d6)", "linear-gradient(135deg, #34c759, #00a86b)", "linear-gradient(135deg, #ff9500, #ff2d55)", "linear-gradient(135deg, #af52de, #5856d6)", "linear-gradient(135deg, #32ade6, #007aff)", "linear-gradient(135deg, #48484a, #2c2c2e)"] },
+  { id: "studio-light", name: "Studio Papier Jasny", light: true, metaColor: "#f7f4ee", dots: ["#ea580c", "#0d9488", "#f7f4ee"], palette: ["linear-gradient(135deg, #ea580c, #c2410c)", "linear-gradient(135deg, #0d9488, #0f766e)", "linear-gradient(135deg, #2563eb, #1d4ed8)", "linear-gradient(135deg, #d97706, #b45309)", "linear-gradient(135deg, #7c3aed, #5b21b6)", "linear-gradient(135deg, #44403c, #1c1917)"] },
+  { id: "apple-dark", name: "Apple Glass Ciemny", light: false, metaColor: "#0b0c10", dots: ["#0a84ff", "#5e5ce6", "#1c1c1e"], palette: ["linear-gradient(135deg, #0a84ff, #5e5ce6)", "linear-gradient(135deg, #30d158, #008a4b)", "linear-gradient(135deg, #ff9f0a, #ff375f)", "linear-gradient(135deg, #bf5af2, #5e5ce6)", "linear-gradient(135deg, #64d2ff, #0a84ff)", "linear-gradient(135deg, #3a3a3c, #1c1c1e)"] },
+  { id: "gta6", name: "GTA 6 Vice", light: false, metaColor: "#110722", dots: ["#ff2d95", "#ff9233", "#00f0ff"], palette: ["linear-gradient(135deg, #ff2d95, #ff7b54)", "linear-gradient(135deg, #7928ca, #ff0080)", "linear-gradient(135deg, #00c6ff, #0072ff)", "linear-gradient(135deg, #f857a6, #ff5858)", "linear-gradient(135deg, #fc466b, #3f5efb)", "linear-gradient(135deg, #f7971e, #ff2d95)", "linear-gradient(135deg, #00dbde, #fc00ff)", "linear-gradient(135deg, #1f1c2c, #928dab)"] },
+  { id: "hud", name: "Plan Filmowy HUD", light: false, metaColor: "#07110d", dots: ["#10b981", "#f59e0b", "#064e3b"], palette: ["linear-gradient(135deg, #059669, #064e3b)", "linear-gradient(135deg, #0f766e, #134e4a)", "linear-gradient(135deg, #d97706, #78350f)", "linear-gradient(135deg, #047857, #022c22)", "linear-gradient(135deg, #15803d, #052e16)", "linear-gradient(135deg, #334155, #0f172a)"] },
+  { id: "sincity", name: "Sin City Noir", light: false, metaColor: "#060607", dots: ["#111111", "#e11d48", "#e4e4e7"], palette: ["linear-gradient(135deg, #27272a, #09090b)", "linear-gradient(135deg, #e11d48, #4c0519)", "linear-gradient(135deg, #3f3f46, #18181b)", "linear-gradient(135deg, #52525b, #18181b)", "linear-gradient(135deg, #be123c, #18181b)", "linear-gradient(135deg, #18181b, #000000)"] },
+  { id: "horror", name: "Horror VHS", light: false, metaColor: "#090305", dots: ["#e50914", "#59000b", "#1b1114"], palette: ["linear-gradient(135deg, #b91c1c, #450a0a)", "linear-gradient(135deg, #7f1d1d, #18181b)", "linear-gradient(135deg, #991b1b, #000000)", "linear-gradient(135deg, #dc2626, #7c2d12)", "linear-gradient(135deg, #3f3f46, #09090b)", "linear-gradient(135deg, #881337, #1f050b)"] },
+  { id: "barbie", name: "Barbie Dream", light: false, metaColor: "#2d0822", dots: ["#ff2da0", "#ff85d4", "#ffd1f2"], palette: ["linear-gradient(135deg, #ff2da0, #ff7eb3)", "linear-gradient(135deg, #ec4899, #a855f7)", "linear-gradient(135deg, #f472b6, #fb7185)", "linear-gradient(135deg, #d946ef, #ff2da0)", "linear-gradient(135deg, #ff6cab, #7366ff)", "linear-gradient(135deg, #ff5195, #ffb199)"] }
+];
+
 const state = {
+  settings: { theme: "apple-light", cols: 3, customColors: null },
   projects: [],
   activeProjectId: localStorage.getItem("fb_zwroty_project_id") || "",
+  folders: [],
+  activeFolderId: "", // "" = all folders view
   receipts: [],
   items: [],
   filter: "all",
   search: "",
-  pin: localStorage.getItem("fb_zwroty_pin") || "",
+  pin: localStorage.getItem(PIN_KEY) || "",
   pendingPinCallback: null,
-  // Temp upload blobs for modals
+  // Selection & Reorder modes
+  selectMode: false,
+  selectedIds: new Set(),
+  folderReorderMode: false,
+  itemReorderMode: false,
+  dragFolderId: null,
+  dragItemId: null,
+  // Modals state
+  currentDetailItemId: null,
   pendingReceiptBlob: null,
   pendingReceiptRawAi: null,
   pendingItemBlob: null,
   pendingItemAiDesc: "",
-  eanMode: null, // 'lookup' | 'fill_item' | 'search_input'
+  pendingFolderBlob: null,
+  pendingFolderClearPhoto: false,
+  currentFolderColor: THEMES[0].palette[0],
+  // Batch photos
+  batchItems: [], // { id, blob, base64, dataUrl, name, price, category, color, size, ean, tags, notes }
+  // Sharing
+  currentShareUrl: "",
+  receivedShareData: null,
+  // EAN
+  eanMode: null,
   eanScanner: null
 };
 
-// -------------------- UTILS --------------------
 const $ = (id) => document.getElementById(id);
 
+// ==================== UTILS ====================
 function showToast(msg, type = "") {
   const el = $("toast");
   el.textContent = msg;
@@ -86,10 +120,29 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
+function safeFile(str) {
+  return String(str || "plik").replace(/[^a-z0-9ąćęłńóśźż_-]+/gi, "_").slice(0, 48);
+}
+
 function openModal(id) { $(id).classList.add("open"); }
 function closeModal(id) { $(id).classList.remove("open"); }
 
-// Compress image file to JPEG Blob + Base64
+async function copyText(text, label = "Skopiowano") {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label, "ok");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(label, "ok");
+  }
+}
+
 function compressImage(file, maxDim = 1200, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -112,6 +165,8 @@ function compressImage(file, maxDim = 1200, quality = 0.78) {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         const base64 = dataUrl.split(",")[1];
@@ -139,14 +194,105 @@ async function uploadMedia(blob, folder) {
   return data.publicUrl;
 }
 
-// -------------------- PIN & AI PROXY --------------------
+// ==================== THEMES & SETTINGS (DANE FV) ====================
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) state.settings = { ...state.settings, ...JSON.parse(raw) };
+  } catch {}
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  } catch {}
+}
+
+function getCurrentThemeObj() {
+  return THEMES.find((t) => t.id === state.settings.theme) || THEMES[0];
+}
+
+function applyTheme() {
+  const themeObj = getCurrentThemeObj();
+  document.body.setAttribute("data-theme", themeObj.id);
+  document.body.classList.toggle("is-light", !!themeObj.light);
+  const metaTheme = $("metaThemeColor");
+  if (metaTheme) {
+    metaTheme.setAttribute("content", state.settings.customColors?.bg || themeObj.metaColor || "#eef1f7");
+  }
+  const root = document.documentElement;
+  if (state.settings.customColors) {
+    root.style.setProperty("--bg-base", state.settings.customColors.bg);
+    root.style.setProperty("--accent", state.settings.customColors.accent);
+    root.style.setProperty("--accent-2", state.settings.customColors.accent2);
+  } else {
+    root.style.removeProperty("--bg-base");
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--accent-2");
+  }
+  renderThemeCards();
+}
+
+function applyGridDensity() {
+  const cols = Number(state.settings.cols) || 3;
+  document.documentElement.style.setProperty("--cols", cols);
+  const fontMap = { 2: "17px", 3: "14.5px", 4: "12.5px", 5: "11px" };
+  const subMap = { 2: "12px", 3: "10.5px", 4: "9.5px", 5: "8.5px" };
+  document.documentElement.style.setProperty("--tile-font", fontMap[cols] || "14.5px");
+  document.documentElement.style.setProperty("--tile-sub", subMap[cols] || "10.5px");
+  $("grid-slider").value = cols;
+  $("grid-label").textContent = `${cols} w rzędzie`;
+}
+
+function renderThemeCards() {
+  const wrap = $("themes-grid");
+  if (!wrap) return;
+  wrap.innerHTML = THEMES.map(
+    (t) => `
+    <button type="button" class="theme-card ${state.settings.theme === t.id ? "active" : ""}" data-theme-id="${t.id}">
+      <div class="theme-dots">${t.dots.map((d) => `<span class="theme-dot" style="background:${d}"></span>`).join("")}</div>
+      <span class="theme-card-name">${t.name}</span>
+    </button>`
+  ).join("");
+  wrap.querySelectorAll(".theme-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.settings.theme = btn.dataset.themeId;
+      state.settings.customColors = null;
+      saveSettings();
+      applyTheme();
+    });
+  });
+}
+
+async function checkAiStatus() {
+  const pill = $("ai-status-pill");
+  pill.textContent = "Sprawdzam Skaner AI…";
+  try {
+    const res = await fetch(AI_ENDPOINT);
+    const data = await res.json();
+    if (res.ok && data.configured) {
+      pill.textContent = "● Skaner AI aktywny (chroniony PIN-em)";
+      pill.style.color = "#16a34a";
+    } else {
+      pill.textContent = "● Brak klucza GEMINI_API_KEY na Netlify";
+      pill.style.color = "#d97706";
+    }
+  } catch {
+    pill.textContent = "● Skaner AI działa po wdrożeniu na Netlify";
+    pill.style.color = "var(--text-secondary)";
+  }
+}
+
+// ==================== PIN & AI PROXY ====================
 function updatePinUI() {
   const btn = $("btn-pin-status");
   if (state.pin) {
-    btn.textContent = "🔓 AI OK";
+    btn.textContent = "🔓";
+    btn.title = "Skaner AI odblokowany (PIN zapisany)";
     btn.classList.add("unlocked");
   } else {
-    btn.textContent = "🔒 PIN";
+    btn.textContent = "🔒";
+    btn.title = "Wpisz PIN do Skanera AI";
     btn.classList.remove("unlocked");
   }
 }
@@ -168,7 +314,7 @@ async function callAI(payload) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     state.pin = "";
-    localStorage.removeItem("fb_zwroty_pin");
+    localStorage.removeItem(PIN_KEY);
     updatePinUI();
     throw new Error("Niepoprawny PIN — wpisz ponownie.");
   }
@@ -178,7 +324,7 @@ async function callAI(payload) {
   return data;
 }
 
-// -------------------- DATA LOADING --------------------
+// ==================== DATA LOADING ====================
 async function loadProjects() {
   const { data, error } = await sb
     .from("projects")
@@ -187,25 +333,21 @@ async function loadProjects() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    showToast("Błąd połączenia z Supabase: " + error.message, "err");
+    showToast("Błąd Supabase: " + error.message, "err");
     return;
   }
 
   state.projects = data || [];
-  const sel = $("project-select");
-
   if (state.projects.length === 0) {
-    // Auto-create starter project so user can test immediately
-    const { data: created, error: cErr } = await sb
+    const { data: created } = await sb
       .from("projects")
-      .insert({ name: "Projekt testowy", department: "kostiumy", default_return_days: 30 })
+      .insert({ name: "Projekt startowy", department: "kostiumy", default_return_days: 30 })
       .select()
       .single();
-    if (!cErr && created) {
-      state.projects = [created];
-    }
+    if (created) state.projects = [created];
   }
 
+  const sel = $("project-select");
   sel.innerHTML = state.projects
     .map((p) => `<option value="${p.id}">${esc(p.name)}${p.client_name ? " (" + esc(p.client_name) + ")" : ""}</option>`)
     .join("");
@@ -223,52 +365,66 @@ async function loadProjects() {
 
 async function loadProjectData() {
   if (!state.activeProjectId) return;
-  const [recRes, itemRes] = await Promise.all([
+
+  const [folRes, recRes, itemRes] = await Promise.all([
+    sb.from("folders").select("*").eq("project_id", state.activeProjectId).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     sb.from("receipts").select("*").eq("project_id", state.activeProjectId).order("purchase_date", { ascending: false }),
-    sb.from("items").select("*").eq("project_id", state.activeProjectId).order("created_at", { ascending: false })
+    sb.from("items").select("*").eq("project_id", state.activeProjectId).order("sort_order", { ascending: true }).order("created_at", { ascending: false })
   ]);
 
+  if (folRes.error) {
+    if (String(folRes.error.message || "").includes("folders")) {
+      showToast("Uruchom skrypt supabase-update.sql w Supabase (tabele folders/shares)!", "err");
+    } else {
+      showToast("Błąd folderów: " + folRes.error.message, "err");
+    }
+  }
   if (recRes.error) showToast("Błąd paragonów: " + recRes.error.message, "err");
   if (itemRes.error) showToast("Błąd listy rzeczy: " + itemRes.error.message, "err");
 
+  state.folders = folRes.data || [];
   state.receipts = recRes.data || [];
   state.items = itemRes.data || [];
 
+  if (state.activeFolderId && !state.folders.some((f) => f.id === state.activeFolderId)) {
+    state.activeFolderId = "";
+  }
+  // Remove stale selections
+  const validIds = new Set(state.items.map((i) => i.id));
+  state.selectedIds.forEach((id) => {
+    if (!validIds.has(id)) state.selectedIds.delete(id);
+  });
+
   renderStats();
+  renderFolders();
   renderItems();
   renderReceipts();
+  updateBulkBar();
 }
 
-function getActiveProject() {
-  return state.projects.find((p) => p.id === state.activeProjectId);
-}
+function getActiveProject() { return state.projects.find((p) => p.id === state.activeProjectId); }
+function getFolderById(id) { return state.folders.find((f) => f.id === id); }
+function getReceiptById(id) { return state.receipts.find((r) => r.id === id); }
 
-function getReceiptById(id) {
-  return state.receipts.find((r) => r.id === id);
-}
-
-// -------------------- RENDERING --------------------
+// ==================== STATS & FOLDERS RENDERING ====================
 function renderStats() {
-  let spent = 0;
-  let toReturn = 0;
-  let returned = 0;
-  let urgent = 0;
+  const scopeItems = state.activeFolderId
+    ? state.items.filter((i) => i.folder_id === state.activeFolderId)
+    : state.items;
 
-  for (const it of state.items) {
+  let spent = 0, toReturn = 0, returned = 0, urgent = 0;
+  for (const it of scopeItems) {
     const val = Number(it.price || 0) * Number(it.quantity || 1);
     spent += val;
     if (it.status === "zwrocone") {
       returned += val;
     } else if (it.status !== "zostaje") {
-      if (it.status === "do_zwrotu" || it.status === "kupione" || it.status === "na_planie") {
-        toReturn += val;
-      }
+      toReturn += val;
       const dl = it.return_deadline || getReceiptById(it.receipt_id)?.return_deadline;
       const d = daysUntil(dl);
       if (d !== null && d <= 5) urgent++;
     }
   }
-
   $("stat-spent").textContent = fmtMoney(spent);
   $("stat-toreturn").textContent = fmtMoney(toReturn);
   $("stat-returned").textContent = fmtMoney(returned);
@@ -276,17 +432,139 @@ function renderStats() {
   $("stat-urgent-card").classList.toggle("urgent", urgent > 0);
 }
 
-function renderItems() {
-  const wrap = $("items-list");
-  const q = state.search.trim().toLowerCase();
+function renderFolders() {
+  const grid = $("folders-grid");
+  const activeFolder = getFolderById(state.activeFolderId);
 
-  const filtered = state.items.filter((it) => {
+  // Toggle active folder header banner
+  if (activeFolder) {
+    const fItems = state.items.filter((i) => i.folder_id === activeFolder.id);
+    const sum = fItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
+    $("active-folder-banner").classList.remove("hidden");
+    $("active-folder-title").textContent = `${activeFolder.icon || "📁"} ${activeFolder.name}`;
+    $("active-folder-meta").textContent = `${fItems.length} rzeczy · ${fmtMoney(sum)}${activeFolder.notes ? " · " + activeFolder.notes : ""}`;
+    $("folders-section").classList.add("hidden");
+  } else {
+    $("active-folder-banner").classList.add("hidden");
+    $("folders-section").classList.remove("hidden");
+  }
+
+  if (state.folders.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;padding:18px 14px">
+        <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Dodaj pierwszy kafelek (sklep / rekwizytornia)</div>
+        <div style="font-size:12.5px">Np. ZARA, IKEA, WFDIF, Kostiumy Janek — kliknij <b>+ Kafelek</b> wyżej.</div>
+      </div>`;
+    return;
+  }
+
+  const palette = getCurrentThemeObj().palette;
+  grid.innerHTML = state.folders
+    .map((f, idx) => {
+      const fItems = state.items.filter((i) => i.folder_id === f.id);
+      const sum = fItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
+      const bg = f.color || palette[idx % palette.length];
+      const thumb = f.image_url ? `<img class="tile-thumb-bg" src="${esc(f.image_url)}" alt="" loading="lazy"/>` : "";
+      const reorderControls = state.folderReorderMode
+        ? `<div class="tile-reorder-bar">
+             <button type="button" class="reorder-mini-btn" data-fmove="${f.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>◀</button>
+             <button type="button" class="reorder-mini-btn" data-fmove="${f.id}" data-dir="1" ${idx === state.folders.length - 1 ? "disabled" : ""}>▶</button>
+           </div>`
+        : "";
+
+      return `
+        <article class="tile ${f.image_url ? "has-photo" : ""}" data-folder-id="${f.id}" draggable="${state.folderReorderMode ? "true" : "false"}" style="background:${bg}">
+          ${thumb}<div class="tile-shine"></div>
+          <div class="tile-top">
+            <span class="tile-icon-pill">${esc(f.icon || "📁")}</span>
+            <span class="tile-mini-badge">${fItems.length} szt.</span>
+          </div>
+          <div class="tile-body">
+            <div class="tile-name">${esc(f.name)}</div>
+            <div class="tile-sub">${fmtMoney(sum)}</div>
+            ${reorderControls}
+          </div>
+        </article>`;
+    })
+    .join("");
+
+  grid.querySelectorAll(".tile").forEach((tile) => {
+    const fid = tile.dataset.folderId;
+    tile.addEventListener("click", (e) => {
+      if (e.target.closest("[data-fmove]")) return;
+      if (state.folderReorderMode) return;
+      state.activeFolderId = fid;
+      renderStats();
+      renderFolders();
+      renderItems();
+    });
+
+    // Desktop drag & drop reorder
+    if (state.folderReorderMode) {
+      tile.addEventListener("dragstart", () => {
+        state.dragFolderId = fid;
+        tile.classList.add("dragging");
+      });
+      tile.addEventListener("dragend", () => {
+        state.dragFolderId = null;
+        tile.classList.remove("dragging");
+      });
+      tile.addEventListener("dragover", (e) => e.preventDefault());
+      tile.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        if (!state.dragFolderId || state.dragFolderId === fid) return;
+        const fromIdx = state.folders.findIndex((x) => x.id === state.dragFolderId);
+        const toIdx = state.folders.findIndex((x) => x.id === fid);
+        if (fromIdx < 0 || toIdx < 0) return;
+        const [moved] = state.folders.splice(fromIdx, 1);
+        state.folders.splice(toIdx, 0, moved);
+        renderFolders();
+        await persistFolderOrder();
+      });
+    }
+  });
+
+  grid.querySelectorAll("[data-fmove]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const fid = btn.dataset.fmove;
+      const dir = Number(btn.dataset.dir);
+      const idx = state.folders.findIndex((x) => x.id === fid);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= state.folders.length) return;
+      const tmp = state.folders[idx];
+      state.folders[idx] = state.folders[target];
+      state.folders[target] = tmp;
+      renderFolders();
+      await persistFolderOrder();
+    });
+  });
+}
+
+async function persistFolderOrder() {
+  const updates = state.folders.map((f, idx) => {
+    f.sort_order = idx;
+    return sb.from("folders").update({ sort_order: idx }).eq("id", f.id);
+  });
+  await Promise.all(updates);
+  showToast("Zapisano kolejność kafelków", "ok");
+}
+
+// ==================== ITEMS LIST RENDERING + BULK + REORDER ====================
+function getFilteredItems() {
+  const q = state.search.trim().toLowerCase();
+  return state.items.filter((it) => {
+    if (state.activeFolderId && it.folder_id !== state.activeFolderId) return false;
+
     const rec = getReceiptById(it.receipt_id);
+    const fol = getFolderById(it.folder_id);
     const dl = it.return_deadline || rec?.return_deadline;
 
     if (state.filter === "urgent") {
       const d = daysUntil(dl);
       if (it.status === "zwrocone" || it.status === "zostaje" || d === null || d > 5) return false;
+    } else if (state.filter === "unfiled") {
+      if (it.folder_id) return false;
     } else if (state.filter !== "all" && it.status !== state.filter) {
       return false;
     }
@@ -301,7 +579,8 @@ function renderItems() {
         it.notes,
         it.ai_description,
         ...(it.tags || []),
-        rec?.store_name || ""
+        rec?.store_name || "",
+        fol?.name || ""
       ]
         .join(" ")
         .toLowerCase();
@@ -309,21 +588,28 @@ function renderItems() {
     }
     return true;
   });
+}
+
+function renderItems() {
+  const wrap = $("items-list");
+  const filtered = getFilteredItems();
 
   if (filtered.length === 0) {
     wrap.innerHTML = `
       <div class="empty-state">
         <div class="big-ico">🎬</div>
-        <div style="font-weight:700;color:#fff;margin-bottom:4px">Brak rzeczy w tym widoku</div>
-        <div style="font-size:13px">Kliknij <b>➕ Dodaj</b> na dole, żeby zeskanować paragon lub dodać pierwszą rzecz.</div>
+        <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Brak rzeczy w tym widoku</div>
+        <div style="font-size:13px">Dodaj paragon, wrzuć hurtowo zdjęcia z telefonu albo zmień filtr.</div>
       </div>`;
     return;
   }
 
   wrap.innerHTML = filtered
-    .map((it) => {
+    .map((it, idx) => {
       const rec = getReceiptById(it.receipt_id);
+      const fol = getFolderById(it.folder_id);
       const dl = it.return_deadline || rec?.return_deadline;
+      const isSelected = state.selectedIds.has(it.id);
       const thumb = it.image_url
         ? `<img src="${esc(it.image_url)}" loading="lazy" alt="" />`
         : it.category === "obuwie"
@@ -333,6 +619,7 @@ function renderItems() {
         : "👕";
       const total = Number(it.price || 0) * Number(it.quantity || 1);
       const metaParts = [
+        fol ? `${fol.icon || "📁"} ${fol.name}` : null,
         rec?.store_name ? `🏬 ${rec.store_name}` : null,
         it.color || null,
         it.size ? `rozm. ${it.size}` : null,
@@ -341,7 +628,16 @@ function renderItems() {
       ].filter(Boolean);
 
       return `
-        <div class="card item-card" data-item-id="${it.id}">
+        <div class="card item-card ${isSelected ? "selected-item" : ""}" data-item-id="${it.id}" draggable="${state.itemReorderMode ? "true" : "false"}">
+          ${state.selectMode ? `<input type="checkbox" class="item-check" data-chk-id="${it.id}" ${isSelected ? "checked" : ""} />` : ""}
+          ${
+            state.itemReorderMode
+              ? `<div class="item-reorder-col">
+                   <button type="button" class="item-reorder-btn" data-imove="${it.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+                   <button type="button" class="item-reorder-btn" data-imove="${it.id}" data-dir="1" ${idx === filtered.length - 1 ? "disabled" : ""}>↓</button>
+                 </div>`
+              : ""
+          }
           <div class="item-thumb">${thumb}</div>
           <div class="item-body">
             <div class="item-top">
@@ -360,20 +656,422 @@ function renderItems() {
     .join("");
 
   wrap.querySelectorAll(".item-card").forEach((card) => {
-    card.addEventListener("click", () => {
-      const item = state.items.find((x) => x.id === card.dataset.itemId);
-      if (item) openItemModal(item);
+    const id = card.dataset.itemId;
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-imove]")) return;
+      if (state.selectMode) {
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+        else state.selectedIds.add(id);
+        renderItems();
+        updateBulkBar();
+        return;
+      }
+      if (state.itemReorderMode) return;
+      openDetailModal(id);
+    });
+
+    if (state.itemReorderMode) {
+      card.addEventListener("dragstart", () => {
+        state.dragItemId = id;
+        card.classList.add("dragging");
+      });
+      card.addEventListener("dragend", () => {
+        state.dragItemId = null;
+        card.classList.remove("dragging");
+      });
+      card.addEventListener("dragover", (e) => e.preventDefault());
+      card.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        if (!state.dragItemId || state.dragItemId === id) return;
+        await moveItemInMasterList(state.dragItemId, id);
+      });
+    }
+  });
+
+  wrap.querySelectorAll("[data-imove]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.imove;
+      const dir = Number(btn.dataset.dir);
+      const vis = getFilteredItems();
+      const idx = vis.findIndex((x) => x.id === id);
+      const target = vis[idx + dir];
+      if (!target) return;
+      await moveItemInMasterList(id, target.id);
     });
   });
 }
 
+async function moveItemInMasterList(sourceId, targetId) {
+  const fromIdx = state.items.findIndex((x) => x.id === sourceId);
+  const toIdx = state.items.findIndex((x) => x.id === targetId);
+  if (fromIdx < 0 || toIdx < 0) return;
+  const [moved] = state.items.splice(fromIdx, 1);
+  state.items.splice(toIdx, 0, moved);
+  renderItems();
+  await Promise.all(
+    state.items.map((it, idx) => {
+      it.sort_order = idx;
+      return sb.from("items").update({ sort_order: idx }).eq("id", it.id);
+    })
+  );
+  showToast("Zapisano kolejność rzeczy", "ok");
+}
+
+function updateBulkBar() {
+  const bar = $("bulk-bar");
+  const count = state.selectedIds.size;
+  $("bulk-count-label").textContent = `Zaznaczono: ${count}`;
+  bar.classList.toggle("open", state.selectMode && count > 0);
+  $("btn-toggle-select").classList.toggle("active-toggle", state.selectMode);
+}
+
+// ==================== DETAIL MODAL (READ VIEW + QUICK ACTIONS) ====================
+function openDetailModal(itemId) {
+  const it = state.items.find((x) => x.id === itemId);
+  if (!it) return;
+  state.currentDetailItemId = it.id;
+
+  const rec = getReceiptById(it.receipt_id);
+  const fol = getFolderById(it.folder_id);
+  const dl = it.return_deadline || rec?.return_deadline;
+  const total = Number(it.price || 0) * Number(it.quantity || 1);
+
+  $("detail-title").textContent = it.name;
+
+  if (it.image_url) {
+    $("detail-photo-img").src = it.image_url;
+    $("detail-photo-box").classList.remove("hidden");
+  } else {
+    $("detail-photo-box").classList.add("hidden");
+  }
+
+  $("detail-status-chips").querySelectorAll(".status-chip").forEach((c) => {
+    c.classList.toggle("selected", c.dataset.st === it.status);
+  });
+
+  const kvs = [
+    { l: "Wartość", v: `${fmtMoney(total)}${it.quantity > 1 ? ` (${it.quantity} × ${fmtMoney(it.price)})` : ""}` },
+    { l: "Folder / Kafelek", v: fol ? `${fol.icon || "📁"} ${fol.name}` : "Bez folderu" },
+    { l: "Sklep / Paragon", v: rec ? `${rec.store_name} (${rec.purchase_date || ""})` : "Brak paragonu" },
+    { l: "Termin zwrotu", v: dl ? `${dl} ${daysUntil(dl) !== null ? `(${daysUntil(dl)} dni)` : ""}` : "Nie podano" },
+    { l: "Kategoria / Kolor", v: [it.category, it.color].filter(Boolean).join(" · ") || "—" },
+    { l: "Rozmiar / EAN", v: [it.size ? `rozm. ${it.size}` : "", it.ean ? `EAN: ${it.ean}` : ""].filter(Boolean).join(" · ") || "—" }
+  ];
+
+  $("detail-kv-grid").innerHTML = kvs
+    .map((kv) => `<div class="detail-kv"><div class="detail-kv-l">${esc(kv.l)}</div><div class="detail-kv-v">${esc(kv.v)}</div></div>`)
+    .join("");
+
+  const tags = Array.isArray(it.tags) ? it.tags : [];
+  $("detail-tags-wrap").innerHTML = tags.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:5px">${tags.map((t) => `<span class="badge dl-ok">#${esc(t)}</span>`).join("")}</div>`
+    : "";
+
+  const noteText = [it.notes, it.ai_description && it.ai_description !== it.notes ? `AI: ${it.ai_description}` : ""].filter(Boolean).join("\n");
+  if (noteText) {
+    $("detail-notes-box").textContent = noteText;
+    $("detail-notes-box").classList.remove("hidden");
+  } else {
+    $("detail-notes-box").classList.add("hidden");
+  }
+
+  $("btn-detail-receipt").classList.toggle("hidden", !rec?.image_url);
+  openModal("modal-detail");
+}
+
+function openImageViewer(url, title) {
+  $("image-viewer-title").textContent = title || "Podgląd";
+  $("image-viewer-img").src = url;
+  $("image-viewer").classList.add("open");
+}
+
+// ==================== FOLDER CREATE / EDIT MODAL ====================
+function renderFolderSwatches() {
+  const pal = getCurrentThemeObj().palette;
+  const wrap = $("folder-color-swatches");
+  wrap.innerHTML =
+    pal
+      .map(
+        (c) =>
+          `<button type="button" class="swatch ${state.currentFolderColor === c ? "selected" : ""}" data-fcol="${c}" style="background:${c}"></button>`
+      )
+      .join("") +
+    `<input type="color" id="custom-folder-color" title="Własny kolor" style="width:34px;height:34px;border:none;border-radius:10px;background:transparent;cursor:pointer" />`;
+
+  wrap.querySelectorAll(".swatch").forEach((sw) => {
+    sw.addEventListener("click", () => {
+      state.currentFolderColor = sw.dataset.fcol;
+      renderFolderSwatches();
+    });
+  });
+  $("custom-folder-color").addEventListener("input", (e) => {
+    state.currentFolderColor = e.target.value;
+    wrap.querySelectorAll(".swatch").forEach((s) => s.classList.remove("selected"));
+  });
+}
+
+function openFolderModal(folder = null) {
+  state.pendingFolderBlob = null;
+  state.pendingFolderClearPhoto = false;
+  const pal = getCurrentThemeObj().palette;
+
+  $("folder-modal-title").textContent = folder ? "Edytuj kafelek / folder" : "Nowy kafelek / folder";
+  $("folder-id").value = folder?.id || "";
+  $("folder-name").value = folder?.name || "";
+  $("folder-icon").value = folder?.icon || "📁";
+  $("folder-notes").value = folder?.notes || "";
+  state.currentFolderColor = folder?.color || pal[state.folders.length % pal.length];
+
+  if (folder?.image_url) {
+    $("folder-preview-img").src = folder.image_url;
+    $("folder-preview-wrap").classList.remove("hidden");
+    $("btn-folder-clear-photo").classList.remove("hidden");
+  } else {
+    $("folder-preview-wrap").classList.add("hidden");
+    $("btn-folder-clear-photo").classList.add("hidden");
+  }
+
+  $("btn-delete-folder").classList.toggle("hidden", !folder);
+  renderFolderSwatches();
+  openModal("modal-folder");
+}
+
+function populateFolderDropdown(selectEl, selectedId = "") {
+  selectEl.innerHTML =
+    `<option value="">— Bez folderu —</option>` +
+    state.folders.map((f) => `<option value="${f.id}">${esc((f.icon || "📁") + " " + f.name)}</option>`).join("");
+  selectEl.value = selectedId || "";
+}
+
+// ==================== BATCH PHOTO IMPORT + BULK DESCRIBE & ORGANIZE ====================
+function openBatchModal(prefillFolderId = "") {
+  populateFolderDropdown($("batch-folder-select"), prefillFolderId || state.activeFolderId || "");
+  const projDays = getActiveProject()?.default_return_days || 30;
+  $("batch-deadline").value = addDaysISO(todayISO(), projDays);
+  $("batch-progress-wrap").classList.add("hidden");
+  renderBatchList();
+  openModal("modal-batch");
+}
+
+async function addFilesToBatch(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  showToast(`Wczytuję ${files.length} zdjęć…`);
+
+  for (const f of files) {
+    try {
+      const { blob, base64, dataUrl } = await compressImage(f, 1000, 0.76);
+      const baseName = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+      state.batchItems.push({
+        id: "b_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        blob,
+        base64,
+        dataUrl,
+        name: baseName || `Pozycja ${state.batchItems.length + 1}`,
+        price: Number($("batch-price").value || 0),
+        category: $("batch-category").value || "odzież",
+        color: "",
+        size: "",
+        ean: "",
+        tags: [],
+        notes: $("batch-common-note").value.trim() || ""
+      });
+    } catch {}
+  }
+  renderBatchList();
+  showToast(`Gotowych zdjęć: ${state.batchItems.length}`, "ok");
+}
+
+function renderBatchList() {
+  $("batch-count-title").textContent = `Wybrane zdjęcia (${state.batchItems.length})`;
+  const wrap = $("batch-list");
+  if (state.batchItems.length === 0) {
+    wrap.innerHTML = `<div style="text-align:center;padding:22px;color:var(--text-secondary);font-size:13px">Kliknij <b>+ Dorzuć zdjęcia</b>, żeby wybrać hurtowo fotki z galerii telefonu.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = state.batchItems
+    .map(
+      (b, idx) => `
+    <div class="batch-photo-row" data-bid="${b.id}">
+      <div class="batch-photo-top">
+        <img class="batch-thumb" src="${b.dataUrl}" alt="" />
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+          <input class="form-input b-name" style="padding:7px 9px;font-size:13.5px" value="${esc(b.name)}" placeholder="Nazwa pozycji" />
+          <div class="grid-2" style="gap:6px">
+            <input class="form-input b-price" type="number" step="0.01" style="padding:6px 8px;font-size:12.5px" value="${b.price ?? 0}" placeholder="Cena" />
+            <input class="form-input b-size" style="padding:6px 8px;font-size:12.5px" value="${esc(b.size || "")}" placeholder="Rozmiar / Kolor" />
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button type="button" class="item-reorder-btn" data-bmove="${b.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="item-reorder-btn" data-bmove="${b.id}" data-dir="1" ${idx === state.batchItems.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="item-reorder-btn" style="color:var(--danger)" data-bdel="${b.id}">×</button>
+        </div>
+      </div>
+      <input class="form-input b-notes" style="padding:7px 9px;font-size:12.5px" value="${esc(b.notes || "")}" placeholder="Opis / notatka / tagi" />
+    </div>`
+    )
+    .join("");
+
+  wrap.querySelectorAll(".batch-photo-row").forEach((row) => {
+    const item = state.batchItems.find((x) => x.id === row.dataset.bid);
+    if (!item) return;
+    row.querySelector(".b-name").addEventListener("input", (e) => (item.name = e.target.value));
+    row.querySelector(".b-price").addEventListener("input", (e) => (item.price = Number(e.target.value || 0)));
+    row.querySelector(".b-size").addEventListener("input", (e) => (item.size = e.target.value));
+    row.querySelector(".b-notes").addEventListener("input", (e) => (item.notes = e.target.value));
+  });
+
+  wrap.querySelectorAll("[data-bmove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = state.batchItems.findIndex((x) => x.id === btn.dataset.bmove);
+      const t = idx + Number(btn.dataset.dir);
+      if (idx < 0 || t < 0 || t >= state.batchItems.length) return;
+      [state.batchItems[idx], state.batchItems[t]] = [state.batchItems[t], state.batchItems[idx]];
+      renderBatchList();
+    });
+  });
+
+  wrap.querySelectorAll("[data-bdel]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.batchItems = state.batchItems.filter((x) => x.id !== btn.dataset.bdel);
+      renderBatchList();
+    });
+  });
+}
+
+function applyBatchTextOrganize() {
+  if (!state.batchItems.length) return showToast("Dodaj najpierw zdjęcia!", "err");
+  const prefix = $("batch-prefix").value.trim();
+  const note = $("batch-common-note").value.trim();
+  const price = Number($("batch-price").value || 0);
+  const cat = $("batch-category").value;
+
+  state.batchItems.forEach((b, idx) => {
+    const num = String(idx + 1).padStart(2, "0");
+    if (prefix) b.name = `${prefix} #${num}`;
+    if (note) b.notes = note;
+    if (price > 0) b.price = price;
+    b.category = cat;
+  });
+  renderBatchList();
+  showToast("Ponumerowano i uporządkowano opisy!", "ok");
+}
+
+async function runBatchAiDescribe() {
+  if (!state.batchItems.length) return showToast("Dodaj najpierw zdjęcia!", "err");
+  requirePin(async () => {
+    const fol = getFolderById($("batch-folder-select").value);
+    const hint = [$("batch-prefix").value.trim(), $("batch-common-note").value.trim()].filter(Boolean).join(" — ");
+    const btn = $("btn-batch-ai-describe");
+    btn.disabled = true;
+    $("batch-progress-wrap").classList.remove("hidden");
+
+    let done = 0;
+    for (const b of state.batchItems) {
+      $("batch-progress-text").textContent = `AI opisuje zdjęcie ${done + 1} z ${state.batchItems.length}…`;
+      $("batch-progress-fill").style.width = `${Math.round(((done + 0.5) / state.batchItems.length) * 100)}%`;
+      try {
+        const resp = await callAI({
+          action: "tag_item",
+          imageBase64: b.base64,
+          folderName: fol?.name || "",
+          batchHint: hint
+        });
+        const d = resp.data || {};
+        if (d.name) b.name = d.name;
+        if (d.category) b.category = d.category;
+        if (d.color) b.color = d.color;
+        if (d.size) b.size = d.size;
+        if (d.ean) b.ean = d.ean;
+        if (Array.isArray(d.tags)) b.tags = d.tags;
+        if (d.ai_description) {
+          b.notes = hint ? `${hint} · ${d.ai_description}` : d.ai_description;
+        }
+      } catch (err) {
+        showToast(err.message, "err");
+        break;
+      }
+      done++;
+      $("batch-progress-fill").style.width = `${Math.round((done / state.batchItems.length) * 100)}%`;
+    }
+
+    // Auto-organize nicely by category then name
+    state.batchItems.sort((a, b) =>
+      (a.category || "").localeCompare(b.category || "", "pl") ||
+      (a.name || "").localeCompare(b.name || "", "pl")
+    );
+
+    renderBatchList();
+    btn.disabled = false;
+    $("batch-progress-text").textContent = `Gotowe! Opisano i uporządkowano ${done} zdjęć.`;
+    showToast(`AI opisało i uporządkowało ${done} zdjęć!`, "ok");
+  });
+}
+
+async function saveBatchItemsToCloud() {
+  if (!state.batchItems.length) return showToast("Brak zdjęć do zapisania.", "err");
+  const btn = $("btn-batch-save-all");
+  btn.disabled = true;
+  $("batch-progress-wrap").classList.remove("hidden");
+
+  const folderId = $("batch-folder-select").value || null;
+  const status = $("batch-status").value || "kupione";
+  const deadline = $("batch-deadline").value || null;
+  const baseOrder = state.items.length;
+
+  try {
+    const records = [];
+    for (let i = 0; i < state.batchItems.length; i++) {
+      const b = state.batchItems[i];
+      $("batch-progress-text").textContent = `Wysyłam zdjęcie ${i + 1} z ${state.batchItems.length} do chmury…`;
+      $("batch-progress-fill").style.width = `${Math.round(((i + 1) / state.batchItems.length) * 100)}%`;
+      const imgUrl = await uploadMedia(b.blob, "items");
+      records.push({
+        project_id: state.activeProjectId,
+        folder_id: folderId,
+        name: (b.name || `Zdjęcie #${i + 1}`).trim(),
+        category: b.category || $("batch-category").value || "odzież",
+        color: b.color || null,
+        size: b.size || null,
+        ean: b.ean || null,
+        price: Number(b.price || 0),
+        quantity: 1,
+        status,
+        return_deadline: deadline,
+        tags: b.tags || [],
+        notes: b.notes || null,
+        ai_description: b.notes || null,
+        image_url: imgUrl,
+        sort_order: baseOrder + i
+      });
+    }
+
+    const { error } = await sb.from("items").insert(records);
+    if (error) throw error;
+
+    state.batchItems = [];
+    closeModal("modal-batch");
+    showToast(`Zapisano ${records.length} zdjęć w folderze!`, "ok");
+    await loadProjectData();
+    switchView("items");
+  } catch (err) {
+    showToast("Błąd zapisu: " + err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ==================== RECEIPTS LIST & SCANNER ====================
 function renderReceipts() {
   const wrap = $("receipts-list");
   if (state.receipts.length === 0) {
     wrap.innerHTML = `
       <div class="empty-state">
         <div class="big-ico">🧾</div>
-        <div style="font-weight:700;color:#fff;margin-bottom:4px">Brak paragonów</div>
+        <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Brak paragonów</div>
         <div style="font-size:13px">Wejdź w <b>➕ Dodaj</b> i zeskanuj pierwszy paragon albo fakturę.</div>
       </div>`;
     return;
@@ -387,21 +1085,21 @@ function renderReceipts() {
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
             <div>
-              <div style="font-weight:800;font-size:16px;color:#fff">${esc(r.store_name)}</div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px">
+              <div style="font-weight:800;font-size:16px">${esc(r.store_name)}</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
                 ${r.document_type === "faktura" ? "FV" : "Paragon"}${r.document_number ? " #" + esc(r.document_number) : ""} · ${r.purchase_date || ""} · ${count} poz.
               </div>
             </div>
-            <div style="font-weight:800;font-size:15px;color:#fff">${fmtMoney(r.total_amount)}</div>
+            <div style="font-weight:900;font-size:15px">${fmtMoney(r.total_amount)}</div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
             ${openCount > 0 ? deadlineBadgeHTML(r.return_deadline, "do_zwrotu") : `<span class="badge st-zwrocone">Rozliczone</span>`}
             ${r.notes ? `<span class="badge dl-ok">${esc(r.notes)}</span>` : ""}
           </div>
-          <div class="btn-row" style="margin-top:11px">
-            ${r.image_url ? `<button class="btn btn-amber btn-sm" style="flex:1" data-view-rec="${r.id}">🧾 Pokaż kwit</button>` : ""}
-            <button class="btn btn-ghost btn-sm" data-filter-rec="${r.id}">Pokaż rzeczy (${count})</button>
-            <button class="btn btn-danger-outline btn-sm" data-del-rec="${r.id}">Usuń</button>
+          <div class="btn-row" style="margin-top:10px">
+            ${r.image_url ? `<button class="btn-amber btn-sm" style="flex:1" data-view-rec="${r.id}">🧾 Pokaż kwit</button>` : ""}
+            <button class="btn-secondary btn-sm" data-filter-rec="${r.id}">Rzeczy (${count})</button>
+            <button class="btn-danger btn-sm" data-del-rec="${r.id}">Usuń</button>
           </div>
         </div>`;
     })
@@ -410,7 +1108,7 @@ function renderReceipts() {
   wrap.querySelectorAll("[data-view-rec]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const r = getReceiptById(btn.dataset.viewRec);
-      if (r?.image_url) openReceiptViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
+      if (r?.image_url) openImageViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
     });
   });
 
@@ -418,44 +1116,39 @@ function renderReceipts() {
     btn.addEventListener("click", () => {
       const r = getReceiptById(btn.dataset.filterRec);
       if (!r) return;
+      state.activeFolderId = "";
       state.search = r.store_name;
       $("search-input").value = r.store_name;
       switchView("items");
+      renderFolders();
       renderItems();
     });
   });
 
   wrap.querySelectorAll("[data-del-rec]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!confirm("Usunąć ten paragon? (Przypisane rzeczy zostaną bez paragonu)")) return;
+      if (!confirm("Usunąć ten paragon?")) return;
       const { error } = await sb.from("receipts").delete().eq("id", btn.dataset.delRec);
-      if (error) return showToast("Błąd usuwania: " + error.message, "err");
+      if (error) return showToast(error.message, "err");
       showToast("Paragon usunięty", "ok");
       await loadProjectData();
     });
   });
 }
 
-function openReceiptViewer(url, title) {
-  $("receipt-viewer-title").textContent = title || "Paragon";
-  $("receipt-viewer-img").src = url;
-  $("receipt-viewer").classList.add("open");
-}
-
-// -------------------- RECEIPT SCANNING & SAVING --------------------
 function addScanItemRow(item = {}) {
   const container = $("scan-items-container");
   const row = document.createElement("div");
   row.className = "scan-item-row";
   row.innerHTML = `
-    <div class="scan-item-head">
-      <input type="checkbox" class="si-keep" checked />
-      <input class="input si-name" style="padding:8px 10px;font-size:14px" value="${esc(item.name || "")}" placeholder="Nazwa pozycji" />
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <input type="checkbox" class="si-keep" checked style="width:18px;height:18px;accent-color:var(--accent)" />
+      <input class="form-input si-name" style="padding:7px 9px;font-size:13.5px" value="${esc(item.name || "")}" placeholder="Nazwa pozycji" />
     </div>
     <div class="grid-3">
-      <input class="input si-price" type="number" step="0.01" style="padding:7px 9px;font-size:13px" value="${item.price ?? 0}" placeholder="Cena" />
-      <input class="input si-qty" type="number" min="1" style="padding:7px 9px;font-size:13px" value="${item.quantity || 1}" placeholder="Ilość" />
-      <input class="input si-size" style="padding:7px 9px;font-size:13px" value="${esc(item.size || "")}" placeholder="Rozmiar" />
+      <input class="form-input si-price" type="number" step="0.01" style="padding:6px 8px;font-size:12.5px" value="${item.price ?? 0}" placeholder="Cena" />
+      <input class="form-input si-qty" type="number" min="1" style="padding:6px 8px;font-size:12.5px" value="${item.quantity || 1}" placeholder="Ilość" />
+      <input class="form-input si-size" style="padding:6px 8px;font-size:12.5px" value="${esc(item.size || "")}" placeholder="Rozmiar" />
     </div>
     <input type="hidden" class="si-cat" value="${esc(item.category || "odzież")}" />
     <input type="hidden" class="si-color" value="${esc(item.color || "")}" />
@@ -471,16 +1164,16 @@ async function handleReceiptPhotoSelected(file, useAI) {
 
   openModal("modal-receipt-review");
   $("receipt-modal-title").textContent = useAI ? "🧾 Skan paragonu AI" : "✍️ Nowy paragon";
-  $("form-receipt-save").style.display = "none";
-  $("receipt-review-loader").style.display = "block";
+  $("form-receipt-save").classList.add("hidden");
+  $("receipt-review-loader").classList.remove("hidden");
   $("receipt-loader-msg").textContent = useAI ? "Kompresuję zdjęcie i odpalam AI…" : "Przygotowuję zdjęcie…";
 
   try {
     const { blob, base64, dataUrl } = await compressImage(file, 1400, 0.8);
     state.pendingReceiptBlob = blob;
     $("rec-preview-img").src = dataUrl;
-    $("rec-preview-wrap").style.display = "flex";
-    $("rec-manual-photo-row").style.display = "none";
+    $("rec-preview-wrap").classList.remove("hidden");
+    $("rec-manual-photo-row").classList.add("hidden");
 
     const projDays = getActiveProject()?.default_return_days || 30;
     let parsed = {
@@ -495,11 +1188,7 @@ async function handleReceiptPhotoSelected(file, useAI) {
 
     if (useAI) {
       $("receipt-loader-msg").textContent = "Gemini AI odczytuje sklep, pozycje i ceny…";
-      const resp = await callAI({
-        action: "scan_receipt",
-        imageBase64: base64,
-        defaultReturnDays: projDays
-      });
+      const resp = await callAI({ action: "scan_receipt", imageBase64: base64, defaultReturnDays: projDays });
       parsed = resp.data || parsed;
       state.pendingReceiptRawAi = parsed;
     }
@@ -513,13 +1202,26 @@ async function handleReceiptPhotoSelected(file, useAI) {
     $("rec-number").value = parsed.document_number || "";
     $("rec-notes").value = "";
 
+    // Auto-select matching folder by store name or active folder
+    const matchedFol = state.folders.find(
+      (f) => parsed.store_name && f.name.toLowerCase() === parsed.store_name.toLowerCase()
+    );
+    populateFolderDropdown($("rec-folder-select"), matchedFol?.id || state.activeFolderId || "");
+    if (parsed.store_name && !matchedFol) {
+      const opt = document.createElement("option");
+      opt.value = "__AUTO_CREATE__";
+      opt.textContent = `✨ Utwórz nowy kafelek: "${parsed.store_name}"`;
+      $("rec-folder-select").insertBefore(opt, $("rec-folder-select").children[1]);
+      $("rec-folder-select").value = "__AUTO_CREATE__";
+    }
+
     $("scan-items-container").innerHTML = "";
     const items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : [{ name: "", price: 0, quantity: 1 }];
     items.forEach(addScanItemRow);
 
-    $("receipt-review-loader").style.display = "none";
-    $("form-receipt-save").style.display = "block";
-    if (useAI) showToast(`Odczytano ${items.length} poz. ze sklepu ${parsed.store_name || ""}`, "ok");
+    $("receipt-review-loader").classList.add("hidden");
+    $("form-receipt-save").classList.remove("hidden");
+    if (useAI) showToast(`Odczytano ${items.length} poz. (${parsed.store_name || "paragon"})`, "ok");
   } catch (err) {
     closeModal("modal-receipt-review");
     showToast(err.message, "err");
@@ -531,10 +1233,10 @@ function openManualReceiptModal() {
   state.pendingReceiptRawAi = null;
   const projDays = getActiveProject()?.default_return_days || 30;
   $("receipt-modal-title").textContent = "✍️ Nowy paragon (ręcznie)";
-  $("receipt-review-loader").style.display = "none";
-  $("form-receipt-save").style.display = "block";
-  $("rec-preview-wrap").style.display = "none";
-  $("rec-manual-photo-row").style.display = "block";
+  $("receipt-review-loader").classList.add("hidden");
+  $("form-receipt-save").classList.remove("hidden");
+  $("rec-preview-wrap").classList.add("hidden");
+  $("rec-manual-photo-row").classList.remove("hidden");
   $("rec-store").value = "";
   $("rec-type").value = "paragon";
   $("rec-date").value = todayISO();
@@ -542,12 +1244,13 @@ function openManualReceiptModal() {
   $("rec-total").value = "";
   $("rec-number").value = "";
   $("rec-notes").value = "";
+  populateFolderDropdown($("rec-folder-select"), state.activeFolderId || "");
   $("scan-items-container").innerHTML = "";
   addScanItemRow({ name: "", price: 0, quantity: 1 });
   openModal("modal-receipt-review");
 }
 
-// -------------------- ITEM ADD / EDIT MODAL --------------------
+// ==================== ITEM ADD / EDIT MODAL ====================
 function setItemStatusChip(status) {
   $("item-status").value = status;
   $("item-status-chips").querySelectorAll(".status-chip").forEach((c) => {
@@ -560,10 +1263,7 @@ function populateReceiptDropdown(selectedId = "") {
   sel.innerHTML =
     `<option value="">— Brak przypisanego paragonu —</option>` +
     state.receipts
-      .map(
-        (r) =>
-          `<option value="${r.id}">${esc(r.store_name)} · ${r.purchase_date || ""} (${fmtMoney(r.total_amount)})</option>`
-      )
+      .map((r) => `<option value="${r.id}">${esc(r.store_name)} · ${r.purchase_date || ""} (${fmtMoney(r.total_amount)})</option>`)
       .join("");
   sel.value = selectedId || "";
   updateLinkedReceiptButton();
@@ -571,14 +1271,14 @@ function populateReceiptDropdown(selectedId = "") {
 
 function updateLinkedReceiptButton() {
   const rec = getReceiptById($("item-receipt-select").value);
-  $("item-linked-receipt-box").style.display = rec?.image_url ? "block" : "none";
+  $("item-linked-receipt-box").classList.toggle("hidden", !rec?.image_url);
 }
 
 function openItemModal(item = null, prefillEan = "") {
   state.pendingItemBlob = null;
   state.pendingItemAiDesc = item?.ai_description || "";
 
-  $("item-modal-title").textContent = item ? "Szczegóły / Edycja" : "Dodaj rzecz";
+  $("item-modal-title").textContent = item ? "Edytuj rzecz" : "Dodaj rzecz";
   $("item-id").value = item?.id || "";
   $("item-name").value = item?.name || "";
   $("item-price").value = item?.price ?? 0;
@@ -592,17 +1292,18 @@ function openItemModal(item = null, prefillEan = "") {
   $("item-tags").value = (item?.tags || []).join(", ");
   $("item-notes").value = item?.notes || item?.ai_description || "";
   setItemStatusChip(item?.status || "kupione");
+  populateFolderDropdown($("item-folder-select"), item ? item.folder_id || "" : state.activeFolderId || "");
   populateReceiptDropdown(item?.receipt_id || "");
 
   if (item?.image_url) {
     $("item-preview-img").src = item.image_url;
-    $("item-preview-wrap").style.display = "flex";
+    $("item-preview-wrap").classList.remove("hidden");
   } else {
-    $("item-preview-wrap").style.display = "none";
+    $("item-preview-wrap").classList.add("hidden");
   }
 
-  $("btn-delete-item").style.display = item ? "inline-flex" : "none";
-  $("item-ai-loading").style.display = "none";
+  $("btn-delete-item").classList.toggle("hidden", !item);
+  $("item-ai-loading").classList.add("hidden");
   openModal("modal-item");
 }
 
@@ -612,15 +1313,16 @@ async function handleItemPhotoSelected(file) {
     const { blob, base64, dataUrl } = await compressImage(file, 950, 0.74);
     state.pendingItemBlob = blob;
     $("item-preview-img").src = dataUrl;
-    $("item-preview-wrap").style.display = "flex";
+    $("item-preview-wrap").classList.remove("hidden");
 
     if (!state.pin) {
-      showToast("Zdjęcie dodane (odblokuj PIN, żeby użyć Auto-tag AI)", "");
+      showToast("Zdjęcie dodane (odblokuj 🔒 PIN, żeby włączyć Auto-tag AI)");
       return;
     }
 
-    $("item-ai-loading").style.display = "block";
-    const resp = await callAI({ action: "tag_item", imageBase64: base64 });
+    $("item-ai-loading").classList.remove("hidden");
+    const fol = getFolderById($("item-folder-select").value);
+    const resp = await callAI({ action: "tag_item", imageBase64: base64, folderName: fol?.name || "" });
     const d = resp.data || {};
     if (d.name && !$("item-name").value.trim()) $("item-name").value = d.name;
     if (d.category) $("item-category").value = d.category;
@@ -636,16 +1338,16 @@ async function handleItemPhotoSelected(file) {
   } catch (err) {
     showToast(err.message, "err");
   } finally {
-    $("item-ai-loading").style.display = "none";
+    $("item-ai-loading").classList.add("hidden");
   }
 }
 
-// -------------------- REVERSE VISUAL SEARCH --------------------
+// ==================== IMPROVED AI VISUAL SEARCH (WITH "SZCZEGÓŁY") ====================
 async function handleFindPhotoSelected(file) {
   if (!file) return;
   const out = $("find-results");
   if (state.items.length === 0) {
-    out.innerHTML = `<div class="card" style="color:var(--muted)">W aktywnym projekcie nie ma jeszcze żadnych przedmiotów do przeszukania.</div>`;
+    out.innerHTML = `<div class="card" style="color:var(--text-secondary)">W aktywnym projekcie nie ma jeszcze żadnych rzeczy do przeszukania.</div>`;
     return;
   }
 
@@ -655,9 +1357,11 @@ async function handleFindPhotoSelected(file) {
     const { base64, dataUrl } = await compressImage(file, 900, 0.72);
     const candidates = state.items.map((it) => {
       const rec = getReceiptById(it.receipt_id);
+      const fol = getFolderById(it.folder_id);
       return {
         id: it.id,
         name: it.name,
+        folder: fol?.name || "",
         category: it.category,
         color: it.color,
         size: it.size,
@@ -668,50 +1372,57 @@ async function handleFindPhotoSelected(file) {
       };
     });
 
-    const resp = await callAI({
-      action: "find_item",
-      imageBase64: base64,
-      candidates
-    });
-
+    const resp = await callAI({ action: "find_item", imageBase64: base64, candidates });
     const d = resp.data || {};
     const matches = Array.isArray(d.matches) ? d.matches : [];
 
     let html = `
       <div class="card" style="display:flex;gap:10px;align-items:center">
-        <img src="${dataUrl}" style="width:54px;height:54px;object-fit:cover;border-radius:9px" />
+        <img src="${dataUrl}" style="width:56px;height:56px;object-fit:cover;border-radius:10px" />
         <div>
-          <div style="font-size:11px;color:var(--cyan);font-weight:800;text-transform:uppercase">AI rozpoznało:</div>
-          <div style="font-size:13.5px;color:#fff">${esc(d.detected_summary || "Przedmiot ze zdjęcia")}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:800;text-transform:uppercase">AI rozpoznało:</div>
+          <div style="font-size:13.5px;font-weight:700">${esc(d.detected_summary || "Przedmiot ze zdjęcia")}</div>
         </div>
       </div>`;
 
     if (matches.length === 0) {
-      html += `<div class="card" style="text-align:center;color:var(--muted)">Nie znaleziono pewnego dopasowania w tym projekcie. Sprawdź inny projekt albo zeskanuj kod EAN.</div>`;
+      html += `<div class="card" style="text-align:center;color:var(--text-secondary)">Nie znaleziono pewnego dopasowania w tym projekcie. Sprawdź inny projekt albo zeskanuj kod EAN.</div>`;
     } else {
       html += matches
         .map((m) => {
           const it = state.items.find((x) => x.id === m.item_id);
           if (!it) return "";
           const rec = getReceiptById(it.receipt_id);
+          const fol = getFolderById(it.folder_id);
           const dl = it.return_deadline || rec?.return_deadline;
+          const thumb = it.image_url
+            ? `<img src="${esc(it.image_url)}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0" />`
+            : "";
+
           return `
             <div class="match-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-                <strong style="font-size:15px;color:#fff">${esc(it.name)}</strong>
-                <span class="confidence-pill">${m.confidence || 0}%</span>
+              <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px">
+                ${thumb}
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                    <strong style="font-size:15px">${esc(it.name)}</strong>
+                    <span class="confidence-pill">${m.confidence || 0}%</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--text-secondary)">${esc(m.reason || "")}</div>
+                </div>
               </div>
-              <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${esc(m.reason || "")}</div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
                 <span class="badge st-${it.status}">${STATUS_LABELS[it.status]}</span>
-                ${rec ? `<span class="badge dl-ok">🏬 ${esc(rec.store_name)} · ${rec.purchase_date || ""}</span>` : ""}
+                ${fol ? `<span class="badge dl-ok">${esc((fol.icon || "📁") + " " + fol.name)}</span>` : ""}
+                ${rec ? `<span class="badge dl-ok">🏬 ${esc(rec.store_name)}</span>` : ""}
                 <span class="badge dl-ok">${fmtMoney(it.price)}</span>
                 ${deadlineBadgeHTML(dl, it.status)}
               </div>
               <div class="btn-row">
-                ${rec?.image_url ? `<button class="btn btn-amber btn-sm" style="flex:1" data-match-rec="${rec.id}">🧾 Pokaż paragon</button>` : ""}
-                <button class="btn btn-green btn-sm" style="flex:1" data-match-ret="${it.id}">✓ Oznacz ZWRÓCONE</button>
-                <button class="btn btn-ghost btn-sm" data-match-open="${it.id}">Edytuj</button>
+                <button class="btn-primary btn-sm" style="flex:1" data-match-detail="${it.id}">👁️ Szczegóły</button>
+                ${rec?.image_url ? `<button class="btn-amber btn-sm" data-match-rec="${rec.id}">🧾 Paragon</button>` : ""}
+                <button class="btn-success btn-sm" data-match-ret="${it.id}">✓ Zwrócone</button>
+                <button class="btn-secondary btn-sm" data-match-edit="${it.id}">✏️ Edytuj</button>
               </div>
             </div>`;
         })
@@ -720,13 +1431,15 @@ async function handleFindPhotoSelected(file) {
 
     out.innerHTML = html;
 
+    out.querySelectorAll("[data-match-detail]").forEach((b) =>
+      b.addEventListener("click", () => openDetailModal(b.dataset.matchDetail))
+    );
     out.querySelectorAll("[data-match-rec]").forEach((b) =>
       b.addEventListener("click", () => {
         const r = getReceiptById(b.dataset.matchRec);
-        if (r?.image_url) openReceiptViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
+        if (r?.image_url) openImageViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
       })
     );
-
     out.querySelectorAll("[data-match-ret]").forEach((b) =>
       b.addEventListener("click", async () => {
         const { error } = await sb.from("items").update({ status: "zwrocone" }).eq("id", b.dataset.matchRet);
@@ -735,27 +1448,425 @@ async function handleFindPhotoSelected(file) {
         await loadProjectData();
       })
     );
-
-    out.querySelectorAll("[data-match-open]").forEach((b) =>
+    out.querySelectorAll("[data-match-edit]").forEach((b) =>
       b.addEventListener("click", () => {
-        const it = state.items.find((x) => x.id === b.dataset.matchOpen);
+        const it = state.items.find((x) => x.id === b.dataset.matchEdit);
         if (it) openItemModal(it);
       })
     );
   } catch (err) {
-    out.innerHTML = `<div class="card" style="color:#fca5a5">Błąd: ${esc(err.message)}</div>`;
+    out.innerHTML = `<div class="card" style="color:var(--danger)">Błąd: ${esc(err.message)}</div>`;
   }
 }
 
-// -------------------- EAN BARCODE SCANNER --------------------
+// ==================== SHARING (ITEM / ITEMS / FOLDER / PROJECT WITH PHOTOS) ====================
+async function createCloudShare({ title, shareType, folders = [], receipts = [], items = [], projectMeta = null }) {
+  const shortId = "fb_" + Math.random().toString(36).slice(2, 10);
+  const payload = {
+    version: 2,
+    project: projectMeta,
+    folders,
+    receipts,
+    items
+  };
+
+  showToast("Tworzę link ze zdjęciami…");
+  const { error } = await sb.from("shares").insert({
+    id: shortId,
+    title,
+    share_type: shareType,
+    payload
+  });
+
+  if (error) {
+    if (String(error.message || "").includes("shares")) {
+      showToast("Uruchom supabase-update.sql w Supabase, aby włączyć wysyłanie pakietów!", "err");
+    } else {
+      showToast("Błąd udostępniania: " + error.message, "err");
+    }
+    return;
+  }
+
+  state.currentShareUrl = `${window.location.origin}${window.location.pathname}?share=${shortId}`;
+  $("share-modal-title").textContent = title;
+  $("share-modal-desc").textContent = `Pakiet zawiera: ${folders.length} folderów, ${items.length} rzeczy, ${receipts.length} paragonów (wszystkie zdjęcia w komplecie).`;
+
+  const qrBox = $("qr-container");
+  qrBox.innerHTML = "";
+  if (typeof window.qrcode === "function") {
+    try {
+      const qr = window.qrcode(0, "M");
+      qr.addData(state.currentShareUrl);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+    } catch {
+      qrBox.innerHTML = `<div style="color:#111;padding:16px;font-weight:700">Użyj przycisku Wyślij / Kopiuj link poniżej.</div>`;
+    }
+  }
+  openModal("modal-share");
+}
+
+async function shareSingleItem(itemId) {
+  const it = state.items.find((x) => x.id === itemId);
+  if (!it) return;
+  const fol = it.folder_id ? [getFolderById(it.folder_id)].filter(Boolean) : [];
+  const rec = it.receipt_id ? [getReceiptById(it.receipt_id)].filter(Boolean) : [];
+  await createCloudShare({
+    title: `Rzecz: ${it.name}`,
+    shareType: "item",
+    folders: fol,
+    receipts: rec,
+    items: [it]
+  });
+}
+
+async function shareSelectedItems() {
+  const list = state.items.filter((i) => state.selectedIds.has(i.id));
+  if (!list.length) return;
+  const folIds = new Set(list.map((i) => i.folder_id).filter(Boolean));
+  const recIds = new Set(list.map((i) => i.receipt_id).filter(Boolean));
+  await createCloudShare({
+    title: `Pakiet rzeczy (${list.length} szt.)`,
+    shareType: "items",
+    folders: state.folders.filter((f) => folIds.has(f.id)),
+    receipts: state.receipts.filter((r) => recIds.has(r.id)),
+    items: list
+  });
+}
+
+async function shareFolder(folderId) {
+  const fol = getFolderById(folderId);
+  if (!fol) return;
+  const fItems = state.items.filter((i) => i.folder_id === folderId);
+  const recIds = new Set(fItems.map((i) => i.receipt_id).filter(Boolean));
+  await createCloudShare({
+    title: `Folder: ${fol.name}`,
+    shareType: "folder",
+    folders: [fol],
+    receipts: state.receipts.filter((r) => recIds.has(r.id)),
+    items: fItems
+  });
+}
+
+async function shareEntireProject() {
+  const proj = getActiveProject();
+  if (!proj) return;
+  await createCloudShare({
+    title: `Projekt: ${proj.name}`,
+    shareType: "project",
+    projectMeta: {
+      name: proj.name,
+      client_name: proj.client_name,
+      department: proj.department,
+      default_return_days: proj.default_return_days,
+      budget: proj.budget
+    },
+    folders: state.folders,
+    receipts: state.receipts,
+    items: state.items
+  });
+}
+
+async function checkIncomingShareLink() {
+  const params = new URLSearchParams(window.location.search);
+  const shareId = params.get("share");
+  if (!shareId) return;
+
+  const { data, error } = await sb.from("shares").select("*").eq("id", shareId).single();
+  if (error || !data) {
+    showToast("Nie znaleziono udostępnionego pakietu.", "err");
+    return;
+  }
+
+  state.receivedShareData = data;
+  const p = data.payload || {};
+  const photosCount =
+    (p.items || []).filter((i) => i.image_url).length +
+    (p.receipts || []).filter((r) => r.image_url).length +
+    (p.folders || []).filter((f) => f.image_url).length;
+
+  $("receive-share-title").textContent = `📥 ${data.title}`;
+  $("receive-share-summary").innerHTML = `
+    <div><b>Foldery / kafelki:</b> ${(p.folders || []).length}</div>
+    <div><b>Rzeczy:</b> ${(p.items || []).length}</div>
+    <div><b>Paragony:</b> ${(p.receipts || []).length}</div>
+    <div><b>Załączone zdjęcia:</b> ${photosCount}</div>
+  `;
+  openModal("modal-receive-share");
+}
+
+async function importPayloadIntoSupabase(payload, createNewProject) {
+  let targetProjectId = state.activeProjectId;
+
+  if (createNewProject || !targetProjectId) {
+    const meta = payload.project || {};
+    const { data: newProj, error: pErr } = await sb
+      .from("projects")
+      .insert({
+        name: meta.name ? `${meta.name} (import)` : `Import ${todayISO()}`,
+        client_name: meta.client_name || null,
+        department: meta.department || "kostiumy",
+        default_return_days: meta.default_return_days || 30,
+        budget: meta.budget || null
+      })
+      .select()
+      .single();
+    if (pErr) throw pErr;
+    targetProjectId = newProj.id;
+  }
+
+  const folderMap = {};
+  for (const f of payload.folders || []) {
+    const { data: nf, error: fErr } = await sb
+      .from("folders")
+      .insert({
+        project_id: targetProjectId,
+        name: f.name,
+        color: f.color || null,
+        icon: f.icon || "📁",
+        image_url: f.image_url || null,
+        sort_order: f.sort_order || 0,
+        notes: f.notes || null
+      })
+      .select()
+      .single();
+    if (!fErr && nf) folderMap[f.id] = nf.id;
+  }
+
+  const receiptMap = {};
+  for (const r of payload.receipts || []) {
+    const { data: nr, error: rErr } = await sb
+      .from("receipts")
+      .insert({
+        project_id: targetProjectId,
+        store_name: r.store_name || "Sklep",
+        purchase_date: r.purchase_date || todayISO(),
+        return_deadline: r.return_deadline || null,
+        total_amount: Number(r.total_amount || 0),
+        document_type: r.document_type || "paragon",
+        document_number: r.document_number || null,
+        image_url: r.image_url || null,
+        notes: r.notes || null
+      })
+      .select()
+      .single();
+    if (!rErr && nr) receiptMap[r.id] = nr.id;
+  }
+
+  const itemsBatch = (payload.items || []).map((it, idx) => ({
+    project_id: targetProjectId,
+    folder_id: it.folder_id ? folderMap[it.folder_id] || null : null,
+    receipt_id: it.receipt_id ? receiptMap[it.receipt_id] || null : null,
+    name: it.name || "Przedmiot",
+    category: it.category || "odzież",
+    color: it.color || null,
+    size: it.size || null,
+    ean: it.ean || null,
+    price: Number(it.price || 0),
+    quantity: Number(it.quantity || 1),
+    status: it.status || "kupione",
+    return_deadline: it.return_deadline || null,
+    tags: Array.isArray(it.tags) ? it.tags : [],
+    ai_description: it.ai_description || null,
+    image_url: it.image_url || null,
+    notes: it.notes || null,
+    sort_order: it.sort_order ?? idx
+  }));
+
+  if (itemsBatch.length) {
+    const { error: iErr } = await sb.from("items").insert(itemsBatch);
+    if (iErr) throw iErr;
+  }
+
+  state.activeProjectId = targetProjectId;
+  localStorage.setItem("fb_zwroty_project_id", targetProjectId);
+  await loadProjects();
+}
+
+// ==================== EXPORTS WITH PHOTOS (ZIP + CSV + JSON) ====================
+function buildCsvString() {
+  const proj = getActiveProject();
+  const headers = [
+    "Projekt", "Folder", "Status", "Przedmiot", "Kategoria", "Kolor", "Rozmiar", "EAN",
+    "Ilość", "Cena jedn. (zł)", "Wartość (zł)", "Sklep", "Typ dok.", "Nr dok.",
+    "Data zakupu", "Termin zwrotu", "Notatki", "Zdjęcie rzeczy", "Zdjęcie paragonu"
+  ];
+  const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+  const rows = state.items.map((it) => {
+    const rec = getReceiptById(it.receipt_id);
+    const fol = getFolderById(it.folder_id);
+    const qty = Number(it.quantity || 1);
+    const price = Number(it.price || 0);
+    return [
+      proj?.name || "",
+      fol?.name || "",
+      STATUS_LABELS[it.status] || it.status,
+      it.name,
+      it.category || "",
+      it.color || "",
+      it.size || "",
+      it.ean || "",
+      qty,
+      price.toFixed(2).replace(".", ","),
+      (price * qty).toFixed(2).replace(".", ","),
+      rec?.store_name || "",
+      rec?.document_type || "",
+      rec?.document_number || "",
+      rec?.purchase_date || "",
+      it.return_deadline || rec?.return_deadline || "",
+      it.notes || it.ai_description || "",
+      it.image_url || "",
+      rec?.image_url || ""
+    ]
+      .map(csvCell)
+      .join(";");
+  });
+
+  return "\uFEFF" + headers.map(csvCell).join(";") + "\n" + rows.join("\n");
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function exportCSV() {
+  const proj = getActiveProject();
+  if (!proj || state.items.length === 0) return showToast("Brak pozycji do eksportu.", "err");
+  const content = buildCsvString();
+  downloadBlob(new Blob([content], { type: "text/csv;charset=utf-8;" }), `ZWROTY_${safeFile(proj.name)}_${todayISO()}.csv`);
+  showToast("Pobrano plik CSV dla Excela!", "ok");
+}
+
+function exportJSON() {
+  const proj = getActiveProject();
+  if (!proj) return;
+  const payload = {
+    app: "ZWROTY-FILMBANDIT-v2",
+    exportedAt: new Date().toISOString(),
+    project: proj,
+    folders: state.folders,
+    receipts: state.receipts,
+    items: state.items
+  };
+  downloadBlob(
+    new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+    `ZWROTY_KOPIA_${safeFile(proj.name)}_${todayISO()}.json`
+  );
+  showToast("Zapisano pełną kopię JSON!", "ok");
+}
+
+async function exportZipWithPhotos() {
+  const proj = getActiveProject();
+  if (!proj) return;
+  if (typeof window.JSZip !== "function") {
+    return showToast("Biblioteka ZIP jeszcze się ładuje — spróbuj za sekundę.", "err");
+  }
+
+  const btn = $("btn-export-zip");
+  btn.disabled = true;
+  $("zip-progress-wrap").classList.remove("hidden");
+  $("zip-progress-text").textContent = "Przygotowuję paczkę ZIP…";
+  $("zip-progress-fill").style.width = "5%";
+
+  try {
+    const zip = new window.JSZip();
+    const imgItemsFolder = zip.folder("zdjecia_rzeczy");
+    const imgRecFolder = zip.folder("zdjecia_paragonow");
+
+    const itemFileMap = {};
+    const recFileMap = {};
+
+    const tasks = [];
+    state.items.forEach((it, idx) => {
+      if (it.image_url) {
+        const fname = `${String(idx + 1).padStart(3, "0")}_${safeFile(it.name)}.jpg`;
+        tasks.push({ type: "item", id: it.id, url: it.image_url, folder: imgItemsFolder, fname });
+      }
+    });
+    state.receipts.forEach((r, idx) => {
+      if (r.image_url) {
+        const fname = `paragon_${String(idx + 1).padStart(3, "0")}_${safeFile(r.store_name)}_${r.purchase_date || ""}.jpg`;
+        tasks.push({ type: "rec", id: r.id, url: r.image_url, folder: imgRecFolder, fname });
+      }
+    });
+
+    let done = 0;
+    for (const t of tasks) {
+      $("zip-progress-text").textContent = `Pobieram zdjęcie ${done + 1} / ${tasks.length}…`;
+      $("zip-progress-fill").style.width = `${Math.round(10 + (done / Math.max(1, tasks.length)) * 75)}%`;
+      try {
+        const resp = await fetch(t.url);
+        if (resp.ok) {
+          const blob = await resp.blob();
+          t.folder.file(t.fname, blob);
+          if (t.type === "item") itemFileMap[t.id] = `zdjecia_rzeczy/${t.fname}`;
+          else recFileMap[t.id] = `zdjecia_paragonow/${t.fname}`;
+        }
+      } catch {}
+      done++;
+    }
+
+    // Add CSV & JSON
+    zip.file("rozliczenie.csv", buildCsvString());
+    zip.file(
+      "kopia_zapasowa.json",
+      JSON.stringify({ app: "ZWROTY-FILMBANDIT-v2", exportedAt: new Date().toISOString(), project: proj, folders: state.folders, receipts: state.receipts, items: state.items }, null, 2)
+    );
+
+    // Add offline printable visual HTML catalog with local relative images!
+    const htmlRows = state.items
+      .map((it) => {
+        const fol = getFolderById(it.folder_id);
+        const rec = getReceiptById(it.receipt_id);
+        const imgSrc = itemFileMap[it.id] || it.image_url || "";
+        const recSrc = rec ? recFileMap[rec.id] || rec.image_url || "" : "";
+        return `
+          <tr>
+            <td>${imgSrc ? `<img src="${imgSrc}" style="width:70px;height:70px;object-fit:cover;border-radius:8px"/>` : "—"}</td>
+            <td><b>${esc(it.name)}</b><br/><small>${esc(it.notes || it.ai_description || "")}</small></td>
+            <td>${esc(fol?.name || "—")}</td>
+            <td>${esc(STATUS_LABELS[it.status] || it.status)}</td>
+            <td>${fmtMoney(Number(it.price || 0) * Number(it.quantity || 1))}</td>
+            <td>${esc(rec?.store_name || "—")}<br/>${recSrc ? `<a href="${recSrc}" target="_blank">Otwórz paragon</a>` : ""}</td>
+            <td>${esc(it.return_deadline || rec?.return_deadline || "—")}</td>
+          </tr>`;
+      })
+      .join("");
+
+    const catalogHtml = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Katalog — ${esc(proj.name)}</title>
+      <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:middle;font-size:13px}th{background:#f3f4f6}</style>
+      </head><body><h1>ZWROTY — ${esc(proj.name)}</h1><p>Wygenerowano: ${todayISO()} · FILMBANDIT.STUDIO</p>
+      <table><thead><tr><th>Zdjęcie</th><th>Przedmiot</th><th>Folder</th><th>Status</th><th>Kwota</th><th>Paragon</th><th>Zwrot do</th></tr></thead>
+      <tbody>${htmlRows}</tbody></table></body></html>`;
+    zip.file("katalog_ze_zdjeciami.html", catalogHtml);
+
+    $("zip-progress-text").textContent = "Kompresuję plik ZIP…";
+    $("zip-progress-fill").style.width = "92%";
+    const outBlob = await zip.generateAsync({ type: "blob" });
+    $("zip-progress-fill").style.width = "100%";
+
+    downloadBlob(outBlob, `ZWROTY_${safeFile(proj.name)}_${todayISO()}_ZE_ZDJECIAMI.zip`);
+    showToast("Pobrano pełną paczkę ZIP ze zdjęciami!", "ok");
+  } catch (err) {
+    showToast("Błąd tworzenia ZIP: " + err.message, "err");
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => $("zip-progress-wrap").classList.add("hidden"), 2000);
+  }
+}
+
+// ==================== EAN BARCODE SCANNER ====================
 async function startEanScanner(mode) {
   state.eanMode = mode;
   openModal("modal-ean");
-
   try {
-    if (state.eanScanner) {
-      await stopEanScanner();
-    }
+    if (state.eanScanner) await stopEanScanner();
     const formats = window.Html5QrcodeSupportedFormats
       ? [
           Html5QrcodeSupportedFormats.EAN_13,
@@ -789,9 +1900,7 @@ async function startEanScanner(mode) {
 async function stopEanScanner() {
   if (!state.eanScanner) return;
   try {
-    if (state.eanScanner.isScanning) {
-      await state.eanScanner.stop();
-    }
+    if (state.eanScanner.isScanning) await state.eanScanner.stop();
     await state.eanScanner.clear();
   } catch {}
   state.eanScanner = null;
@@ -810,91 +1919,16 @@ function handleEanScanned(code) {
     showToast(`Szukam kodu: ${code}`, "ok");
     return;
   }
-
-  // Lookup mode (from Shop Mode or Find tab)
   const found = state.items.find((i) => (i.ean || "").trim() === code);
   if (found) {
     showToast(`Znaleziono: ${found.name}`, "ok");
-    openItemModal(found);
-  } else {
-    if (confirm(`Nie ma jeszcze kodu ${code} w tym projekcie.\nDodać nową rzecz z tym kodem EAN?`)) {
-      openItemModal(null, code);
-    }
+    openDetailModal(found.id);
+  } else if (confirm(`Nie ma kodu ${code} w tym projekcie.\nDodać nową rzecz z tym kodem EAN?`)) {
+    openItemModal(null, code);
   }
 }
 
-// -------------------- CSV EXPORT (POLISH EXCEL) --------------------
-function exportCSV() {
-  const proj = getActiveProject();
-  if (!proj || state.items.length === 0) {
-    showToast("Brak pozycji do wyeksportowania.", "err");
-    return;
-  }
-
-  const headers = [
-    "Projekt",
-    "Status",
-    "Przedmiot",
-    "Kategoria",
-    "Kolor",
-    "Rozmiar",
-    "EAN",
-    "Ilość",
-    "Cena jedn. (zł)",
-    "Wartość (zł)",
-    "Sklep",
-    "Typ dokumentu",
-    "Nr dokumentu",
-    "Data zakupu",
-    "Termin zwrotu",
-    "Notatki",
-    "Zdjęcie rzeczy",
-    "Zdjęcie paragonu"
-  ];
-
-  const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-
-  const rows = state.items.map((it) => {
-    const rec = getReceiptById(it.receipt_id);
-    const qty = Number(it.quantity || 1);
-    const price = Number(it.price || 0);
-    return [
-      proj.name,
-      STATUS_LABELS[it.status] || it.status,
-      it.name,
-      it.category || "",
-      it.color || "",
-      it.size || "",
-      it.ean || "",
-      qty,
-      price.toFixed(2).replace(".", ","),
-      (price * qty).toFixed(2).replace(".", ","),
-      rec?.store_name || "",
-      rec?.document_type || "",
-      rec?.document_number || "",
-      rec?.purchase_date || "",
-      it.return_deadline || rec?.return_deadline || "",
-      it.notes || it.ai_description || "",
-      it.image_url || "",
-      rec?.image_url || ""
-    ]
-      .map(csvCell)
-      .join(";");
-  });
-
-  const content = "\uFEFF" + headers.map(csvCell).join(";") + "\n" + rows.join("\n");
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const safeName = proj.name.replace(/[^a-z0-9ąćęłńóśźż_-]+/gi, "_");
-  a.href = url;
-  a.download = `ZWROTY_${safeName}_${todayISO()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Wyeksportowano plik CSV dla Excela!", "ok");
-}
-
-// -------------------- NAVIGATION --------------------
+// ==================== NAVIGATION ====================
 function switchView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
@@ -902,63 +1936,118 @@ function switchView(name) {
   document.querySelector(`.nav-btn[data-view="${name}"]`)?.classList.add("active");
 }
 
-// -------------------- EVENT LISTENERS --------------------
-document.addEventListener("DOMContentLoaded", () => {
+// ==================== INIT & EVENT LISTENERS ====================
+document.addEventListener("DOMContentLoaded", async () => {
+  loadSettings();
+  applyTheme();
+  applyGridDensity();
   updatePinUI();
-  loadProjects();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
 
-  // Bottom nav
+  await loadProjects();
+  await checkIncomingShareLink();
+
+  // Bottom dock navigation
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
-  // Close buttons
+  // Modals close
   document.querySelectorAll("[data-close]").forEach((btn) => {
     btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd && bd.id !== "modal-ean") bd.classList.remove("open");
+    });
   });
 
   $("btn-close-ean").addEventListener("click", async () => {
     await stopEanScanner();
     closeModal("modal-ean");
   });
-
-  $("btn-close-viewer").addEventListener("click", () => {
-    $("receipt-viewer").classList.remove("open");
+  $("btn-close-viewer").addEventListener("click", () => $("image-viewer").classList.remove("open"));
+  $("image-viewer").addEventListener("click", (e) => {
+    if (e.target === $("image-viewer")) $("image-viewer").classList.remove("open");
   });
 
-  // Project select & new project
-  $("project-select").addEventListener("change", async (e) => {
-    state.activeProjectId = e.target.value;
-    localStorage.setItem("fb_zwroty_project_id", state.activeProjectId);
-    await loadProjectData();
+  // Header buttons: Settings, Export, PIN
+  $("btn-open-settings").addEventListener("click", () => {
+    renderThemeCards();
+    $("settings-pin-input").value = state.pin || "";
+    checkAiStatus();
+    openModal("modal-settings");
   });
 
-  $("btn-new-project").addEventListener("click", () => openModal("modal-project"));
+  $("btn-save-settings-pin").addEventListener("click", () => {
+    const v = $("settings-pin-input").value.trim();
+    state.pin = v;
+    if (v) localStorage.setItem(PIN_KEY, v);
+    else localStorage.removeItem(PIN_KEY);
+    updatePinUI();
+    showToast(v ? "Zapisano PIN" : "Usunięto PIN", "ok");
+  });
 
-  $("form-project").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const payload = {
-      name: $("proj-name").value.trim(),
-      client_name: $("proj-client").value.trim() || null,
-      department: $("proj-dept").value,
-      default_return_days: Number($("proj-days").value || 30),
-      budget: $("proj-budget").value ? Number($("proj-budget").value) : null
+  $("btn-apply-palette-all").addEventListener("click", async () => {
+    const pal = getCurrentThemeObj().palette;
+    await Promise.all(
+      state.folders.map((f, idx) => {
+        const col = pal[idx % pal.length];
+        f.color = col;
+        return sb.from("folders").update({ color: col }).eq("id", f.id);
+      })
+    );
+    renderFolders();
+    showToast("Zaktualizowano kolory wszystkich kafelków!", "ok");
+  });
+
+  ["custom-bg", "custom-accent", "custom-accent-2"].forEach((id) => {
+    $(id).addEventListener("input", () => {
+      state.settings.customColors = {
+        bg: $("custom-bg").value,
+        accent: $("custom-accent").value,
+        accent2: $("custom-accent-2").value
+      };
+      saveSettings();
+      applyTheme();
+    });
+  });
+
+  $("btn-reset-custom-colors").addEventListener("click", () => {
+    state.settings.customColors = null;
+    saveSettings();
+    applyTheme();
+    showToast("Przywrócono domyślne kolory motywu", "ok");
+  });
+
+  $("btn-open-export").addEventListener("click", () => openModal("modal-export"));
+  $("btn-export-zip").addEventListener("click", exportZipWithPhotos);
+  $("btn-export-csv").addEventListener("click", exportCSV);
+  $("btn-export-json").addEventListener("click", exportJSON);
+  $("btn-import-json").addEventListener("click", () => {
+    $("input-import-json").value = "";
+    $("input-import-json").click();
+  });
+  $("input-import-json").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        await importPayloadIntoSupabase(parsed, true);
+        closeModal("modal-export");
+        showToast("Zaimportowano projekt z kopii JSON!", "ok");
+      } catch (err) {
+        showToast("Błąd pliku JSON: " + err.message, "err");
+      }
     };
-    const { data, error } = await sb.from("projects").insert(payload).select().single();
-    if (error) return showToast("Błąd: " + error.message, "err");
-    state.activeProjectId = data.id;
-    localStorage.setItem("fb_zwroty_project_id", data.id);
-    closeModal("modal-project");
-    $("form-project").reset();
-    showToast(`Utworzono projekt "${data.name}"`, "ok");
-    await loadProjects();
+    reader.readAsText(file);
   });
 
-  // PIN button & form
   $("btn-pin-status").addEventListener("click", () => {
     state.pendingPinCallback = null;
     $("pin-input").value = state.pin || "";
@@ -973,7 +2062,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.pin = candidatePin;
     try {
       await callAI({ action: "verify_pin" });
-      localStorage.setItem("fb_zwroty_pin", state.pin);
+      localStorage.setItem(PIN_KEY, state.pin);
       updatePinUI();
       closeModal("modal-pin");
       showToast("Skaner AI odblokowany!", "ok");
@@ -988,10 +2077,363 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Export CSV
-  $("btn-export-csv").addEventListener("click", exportCSV);
+  // Project select, create, share
+  $("project-select").addEventListener("change", async (e) => {
+    state.activeProjectId = e.target.value;
+    state.activeFolderId = "";
+    state.selectedIds.clear();
+    localStorage.setItem("fb_zwroty_project_id", state.activeProjectId);
+    await loadProjectData();
+  });
 
-  // Filters & search
+  $("btn-new-project").addEventListener("click", () => openModal("modal-project"));
+  $("btn-share-project").addEventListener("click", shareEntireProject);
+
+  $("form-project").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: $("proj-name").value.trim(),
+      client_name: $("proj-client").value.trim() || null,
+      department: $("proj-dept").value,
+      default_return_days: Number($("proj-days").value || 30),
+      budget: $("proj-budget").value ? Number($("proj-budget").value) : null
+    };
+    const { data, error } = await sb.from("projects").insert(payload).select().single();
+    if (error) return showToast("Błąd: " + error.message, "err");
+    state.activeProjectId = data.id;
+    state.activeFolderId = "";
+    localStorage.setItem("fb_zwroty_project_id", data.id);
+    closeModal("modal-project");
+    $("form-project").reset();
+    showToast(`Utworzono projekt "${data.name}"`, "ok");
+    await loadProjects();
+  });
+
+  // Folder / Kafelki controls
+  $("grid-slider").addEventListener("input", (e) => {
+    state.settings.cols = Number(e.target.value);
+    saveSettings();
+    applyGridDensity();
+  });
+
+  $("btn-new-folder").addEventListener("click", () => openFolderModal(null));
+  $("act-new-folder-from-add").addEventListener("click", () => openFolderModal(null));
+
+  $("btn-toggle-folder-reorder").addEventListener("click", () => {
+    state.folderReorderMode = !state.folderReorderMode;
+    $("btn-toggle-folder-reorder").classList.toggle("active-toggle", state.folderReorderMode);
+    renderFolders();
+    if (state.folderReorderMode) showToast("Użyj ◀ ▶ lub przeciągnij kafelki");
+  });
+
+  $("btn-exit-folder").addEventListener("click", () => {
+    state.activeFolderId = "";
+    renderStats();
+    renderFolders();
+    renderItems();
+  });
+
+  $("btn-folder-edit").addEventListener("click", () => {
+    const f = getFolderById(state.activeFolderId);
+    if (f) openFolderModal(f);
+  });
+  $("btn-folder-share").addEventListener("click", () => {
+    if (state.activeFolderId) shareFolder(state.activeFolderId);
+  });
+  $("btn-folder-batch-photos").addEventListener("click", () => {
+    state.batchItems = [];
+    openBatchModal(state.activeFolderId);
+    $("input-batch-photos").value = "";
+    $("input-batch-photos").click();
+  });
+
+  $("btn-folder-pick-photo").addEventListener("click", () => {
+    $("input-folder-photo").value = "";
+    $("input-folder-photo").click();
+  });
+  $("input-folder-photo").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { blob, dataUrl } = await compressImage(file, 900, 0.76);
+      state.pendingFolderBlob = blob;
+      state.pendingFolderClearPhoto = false;
+      $("folder-preview-img").src = dataUrl;
+      $("folder-preview-wrap").classList.remove("hidden");
+      $("btn-folder-clear-photo").classList.remove("hidden");
+    } catch (err) {
+      showToast(err.message, "err");
+    }
+  });
+  $("btn-folder-clear-photo").addEventListener("click", () => {
+    state.pendingFolderBlob = null;
+    state.pendingFolderClearPhoto = true;
+    $("folder-preview-wrap").classList.add("hidden");
+    $("btn-folder-clear-photo").classList.add("hidden");
+  });
+
+  $("form-folder").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = $("folder-id").value;
+    try {
+      let imageUrl = undefined;
+      if (state.pendingFolderBlob) imageUrl = await uploadMedia(state.pendingFolderBlob, "folders");
+      else if (state.pendingFolderClearPhoto) imageUrl = null;
+
+      const payload = {
+        project_id: state.activeProjectId,
+        name: $("folder-name").value.trim(),
+        icon: $("folder-icon").value.trim() || "📁",
+        color: state.currentFolderColor,
+        notes: $("folder-notes").value.trim() || null
+      };
+      if (!editId) payload.sort_order = state.folders.length;
+      if (imageUrl !== undefined) payload.image_url = imageUrl;
+
+      let err;
+      if (editId) ({ error: err } = await sb.from("folders").update(payload).eq("id", editId));
+      else ({ error: err } = await sb.from("folders").insert(payload));
+      if (err) throw err;
+
+      closeModal("modal-folder");
+      showToast(editId ? "Zapisano kafelek!" : "Dodano kafelek!", "ok");
+      await loadProjectData();
+      switchView("items");
+    } catch (err) {
+      showToast("Błąd folderu: " + err.message, "err");
+    }
+  });
+
+  $("btn-delete-folder").addEventListener("click", async () => {
+    const editId = $("folder-id").value;
+    if (!editId || !confirm("Usunąć ten kafelek? (Rzeczy ze środka zostaną w projekcie jako 'Bez folderu')")) return;
+    const { error } = await sb.from("folders").delete().eq("id", editId);
+    if (error) return showToast(error.message, "err");
+    if (state.activeFolderId === editId) state.activeFolderId = "";
+    closeModal("modal-folder");
+    showToast("Kafelek usunięty", "ok");
+    await loadProjectData();
+  });
+
+  // Bulk select & item reorder toggles
+  $("btn-toggle-select").addEventListener("click", () => {
+    state.selectMode = !state.selectMode;
+    if (state.selectMode) {
+      state.itemReorderMode = false;
+      $("btn-toggle-item-reorder").classList.remove("active-toggle");
+    } else {
+      state.selectedIds.clear();
+    }
+    renderItems();
+    updateBulkBar();
+  });
+
+  $("btn-toggle-item-reorder").addEventListener("click", () => {
+    state.itemReorderMode = !state.itemReorderMode;
+    $("btn-toggle-item-reorder").classList.toggle("active-toggle", state.itemReorderMode);
+    if (state.itemReorderMode) {
+      state.selectMode = false;
+      state.selectedIds.clear();
+      updateBulkBar();
+      showToast("Użyj ↑ ↓ lub przeciągnij pozycje");
+    }
+    renderItems();
+  });
+
+  $("btn-bulk-select-all").addEventListener("click", () => {
+    const vis = getFilteredItems();
+    const allSelected = vis.every((i) => state.selectedIds.has(i.id));
+    if (allSelected) state.selectedIds.clear();
+    else vis.forEach((i) => state.selectedIds.add(i.id));
+    renderItems();
+    updateBulkBar();
+  });
+
+  $("btn-bulk-cancel").addEventListener("click", () => {
+    state.selectMode = false;
+    state.selectedIds.clear();
+    renderItems();
+    updateBulkBar();
+  });
+
+  $("btn-bulk-move").addEventListener("click", () => {
+    const ids = Array.from(state.selectedIds);
+    if (!ids.length) return;
+    $("bulk-modal-title").textContent = `📁 Przenieś (${ids.length} szt.) do folderu`;
+    $("bulk-modal-body").innerHTML = `
+      <div class="btn-row" style="flex-direction:column">
+        <button class="btn-secondary" data-move-target="">📂 Bez folderu (główny projekt)</button>
+        ${state.folders.map((f) => `<button class="btn-secondary" data-move-target="${f.id}">${esc((f.icon || "📁") + " " + f.name)}</button>`).join("")}
+      </div>`;
+    $("bulk-modal-body").querySelectorAll("[data-move-target]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetFolderId = btn.dataset.moveTarget || null;
+        const { error } = await sb.from("items").update({ folder_id: targetFolderId }).in("id", ids);
+        if (error) return showToast(error.message, "err");
+        state.selectedIds.clear();
+        state.selectMode = false;
+        closeModal("modal-bulk-action");
+        showToast(`Przeniesiono ${ids.length} rzeczy!`, "ok");
+        await loadProjectData();
+      });
+    });
+    openModal("modal-bulk-action");
+  });
+
+  $("btn-bulk-status").addEventListener("click", () => {
+    const ids = Array.from(state.selectedIds);
+    if (!ids.length) return;
+    $("bulk-modal-title").textContent = `🏷️ Zmień status (${ids.length} szt.)`;
+    $("bulk-modal-body").innerHTML = `
+      <div class="btn-row" style="flex-direction:column">
+        ${Object.entries(STATUS_LABELS).map(([k, label]) => `<button class="btn-secondary" data-st-target="${k}">${label}</button>`).join("")}
+      </div>`;
+    $("bulk-modal-body").querySelectorAll("[data-st-target]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const newSt = btn.dataset.stTarget;
+        const { error } = await sb.from("items").update({ status: newSt }).in("id", ids);
+        if (error) return showToast(error.message, "err");
+        state.selectedIds.clear();
+        state.selectMode = false;
+        closeModal("modal-bulk-action");
+        showToast(`Zmieniono status (${ids.length} szt.) → ${STATUS_LABELS[newSt]}`, "ok");
+        await loadProjectData();
+      });
+    });
+    openModal("modal-bulk-action");
+  });
+
+  $("btn-bulk-share").addEventListener("click", shareSelectedItems);
+
+  $("btn-bulk-delete").addEventListener("click", async () => {
+    const ids = Array.from(state.selectedIds);
+    if (!ids.length || !confirm(`Usunąć zaznaczone rzeczy (${ids.length} szt.)?`)) return;
+    const { error } = await sb.from("items").delete().in("id", ids);
+    if (error) return showToast(error.message, "err");
+    state.selectedIds.clear();
+    state.selectMode = false;
+    showToast(`Usunięto ${ids.length} rzeczy`, "ok");
+    await loadProjectData();
+  });
+
+  // Batch photos triggers
+  const triggerBatchFlow = () => {
+    state.batchItems = [];
+    openBatchModal(state.activeFolderId);
+    $("input-batch-photos").value = "";
+    $("input-batch-photos").click();
+  };
+  $("btn-quick-batch-photos").addEventListener("click", triggerBatchFlow);
+  $("act-batch-photos").addEventListener("click", triggerBatchFlow);
+  $("btn-batch-add-more").addEventListener("click", () => {
+    $("input-batch-photos").value = "";
+    $("input-batch-photos").click();
+  });
+  $("input-batch-photos").addEventListener("change", (e) => addFilesToBatch(e.target.files));
+  $("btn-batch-apply-text").addEventListener("click", applyBatchTextOrganize);
+  $("btn-batch-ai-describe").addEventListener("click", runBatchAiDescribe);
+  $("btn-batch-save-all").addEventListener("click", saveBatchItemsToCloud);
+
+  // Detail modal listeners
+  $("detail-photo-box").addEventListener("click", () => {
+    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    if (it?.image_url) openImageViewer(it.image_url, it.name);
+  });
+
+  $("detail-status-chips").querySelectorAll(".status-chip").forEach((chip) => {
+    chip.addEventListener("click", async () => {
+      const id = state.currentDetailItemId;
+      if (!id) return;
+      const newSt = chip.dataset.st;
+      const { error } = await sb.from("items").update({ status: newSt }).eq("id", id);
+      if (error) return showToast(error.message, "err");
+      showToast(`Status: ${STATUS_LABELS[newSt]}`, "ok");
+      await loadProjectData();
+      openDetailModal(id);
+    });
+  });
+
+  $("btn-detail-receipt").addEventListener("click", () => {
+    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    const rec = it ? getReceiptById(it.receipt_id) : null;
+    if (rec?.image_url) openImageViewer(rec.image_url, `${rec.store_name} · ${rec.purchase_date || ""}`);
+  });
+
+  $("btn-detail-edit").addEventListener("click", () => {
+    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    closeModal("modal-detail");
+    if (it) openItemModal(it);
+  });
+
+  $("btn-detail-share").addEventListener("click", () => {
+    const id = state.currentDetailItemId;
+    closeModal("modal-detail");
+    if (id) shareSingleItem(id);
+  });
+
+  $("btn-detail-copy").addEventListener("click", () => {
+    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    if (!it) return;
+    const rec = getReceiptById(it.receipt_id);
+    const fol = getFolderById(it.folder_id);
+    const text = [
+      it.name,
+      `Status: ${STATUS_LABELS[it.status] || it.status}`,
+      `Cena: ${fmtMoney(Number(it.price || 0) * Number(it.quantity || 1))}`,
+      fol ? `Folder: ${fol.name}` : "",
+      rec ? `Sklep: ${rec.store_name} (${rec.purchase_date || ""})` : "",
+      it.size ? `Rozmiar: ${it.size}` : "",
+      it.ean ? `EAN: ${it.ean}` : "",
+      it.notes ? `Uwagi: ${it.notes}` : ""
+    ].filter(Boolean).join("\n");
+    copyText(text, "Skopiowano szczegóły rzeczy");
+  });
+
+  $("btn-detail-delete").addEventListener("click", async () => {
+    const id = state.currentDetailItemId;
+    if (!id || !confirm("Usunąć tę rzecz?")) return;
+    const { error } = await sb.from("items").delete().eq("id", id);
+    if (error) return showToast(error.message, "err");
+    closeModal("modal-detail");
+    showToast("Przedmiot usunięty", "ok");
+    await loadProjectData();
+  });
+
+  // Share modal buttons
+  $("btn-copy-share-link").addEventListener("click", () => copyText(state.currentShareUrl, "Skopiowano link ze zdjęciami!"));
+  $("btn-native-share").addEventListener("click", async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: $("share-modal-title").textContent, url: state.currentShareUrl }); } catch {}
+    } else {
+      copyText(state.currentShareUrl, "Skopiowano link ze zdjęciami!");
+    }
+  });
+
+  $("btn-import-share-new-proj").addEventListener("click", async () => {
+    if (!state.receivedShareData?.payload) return;
+    try {
+      await importPayloadIntoSupabase(state.receivedShareData.payload, true);
+      closeModal("modal-receive-share");
+      history.replaceState(null, "", window.location.pathname);
+      showToast("Zaimportowano jako nowy projekt ze zdjęciami!", "ok");
+    } catch (err) {
+      showToast("Błąd importu: " + err.message, "err");
+    }
+  });
+
+  $("btn-import-share-current-proj").addEventListener("click", async () => {
+    if (!state.receivedShareData?.payload) return;
+    try {
+      await importPayloadIntoSupabase(state.receivedShareData.payload, false);
+      closeModal("modal-receive-share");
+      history.replaceState(null, "", window.location.pathname);
+      showToast("Dodano pakiet do aktualnego projektu!", "ok");
+    } catch (err) {
+      showToast("Błąd importu: " + err.message, "err");
+    }
+  });
+
+  // Search & status filters
   $("status-filters").querySelectorAll(".pill").forEach((pill) => {
     pill.addEventListener("click", () => {
       $("status-filters").querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
@@ -1005,29 +2447,25 @@ document.addEventListener("DOMContentLoaded", () => {
     state.search = e.target.value;
     renderItems();
   });
-
   $("btn-quick-ean-search").addEventListener("click", () => startEanScanner("search_input"));
 
-  // Shop mode buttons
+  // Shop mode actions
   $("act-scan-receipt").addEventListener("click", () => {
     requirePin(() => {
       $("input-receipt-photo").value = "";
       $("input-receipt-photo").click();
     });
   });
-
   $("input-receipt-photo").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (file) handleReceiptPhotoSelected(file, true);
   });
 
   $("act-manual-receipt").addEventListener("click", openManualReceiptModal);
-
   $("btn-attach-manual-receipt-photo").addEventListener("click", () => {
     $("input-manual-receipt-photo").value = "";
     $("input-manual-receipt-photo").click();
   });
-
   $("input-manual-receipt-photo").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1035,7 +2473,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { blob, dataUrl } = await compressImage(file, 1400, 0.8);
       state.pendingReceiptBlob = blob;
       $("rec-preview-img").src = dataUrl;
-      $("rec-preview-wrap").style.display = "flex";
+      $("rec-preview-wrap").classList.remove("hidden");
       showToast("Dodano zdjęcie paragonu", "ok");
     } catch (err) {
       showToast(err.message, "err");
@@ -1044,17 +2482,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("btn-add-scan-row").addEventListener("click", () => addScanItemRow({ name: "", price: 0, quantity: 1 }));
 
-  // Save Receipt + Items
   $("form-receipt-save").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = $("btn-save-receipt");
     btn.disabled = true;
     btn.textContent = "Zapisuję w chmurze…";
-
     try {
       let imageUrl = null;
-      if (state.pendingReceiptBlob) {
-        imageUrl = await uploadMedia(state.pendingReceiptBlob, "receipts");
+      if (state.pendingReceiptBlob) imageUrl = await uploadMedia(state.pendingReceiptBlob, "receipts");
+
+      let targetFolderId = $("rec-folder-select").value || null;
+      if (targetFolderId === "__AUTO_CREATE__") {
+        const pal = getCurrentThemeObj().palette;
+        const { data: nf } = await sb
+          .from("folders")
+          .insert({
+            project_id: state.activeProjectId,
+            name: $("rec-store").value.trim() || "Sklep",
+            icon: "🏬",
+            color: pal[state.folders.length % pal.length],
+            sort_order: state.folders.length
+          })
+          .select()
+          .single();
+        targetFolderId = nf?.id || null;
       }
 
       const recPayload = {
@@ -1074,10 +2525,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (recErr) throw recErr;
 
       const rows = Array.from($("scan-items-container").querySelectorAll(".scan-item-row"));
+      const baseOrd = state.items.length;
       const itemsToInsert = rows
         .filter((r) => r.querySelector(".si-keep").checked && r.querySelector(".si-name").value.trim())
-        .map((r) => ({
+        .map((r, i) => ({
           project_id: state.activeProjectId,
+          folder_id: targetFolderId,
           receipt_id: rec.id,
           name: r.querySelector(".si-name").value.trim(),
           price: Number(r.querySelector(".si-price").value || 0),
@@ -1087,7 +2540,8 @@ document.addEventListener("DOMContentLoaded", () => {
           color: r.querySelector(".si-color").value || null,
           ean: r.querySelector(".si-ean").value || null,
           status: "kupione",
-          return_deadline: recPayload.return_deadline
+          return_deadline: recPayload.return_deadline,
+          sort_order: baseOrd + i
         }));
 
       if (itemsToInsert.length > 0) {
@@ -1107,7 +2561,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Add item button & item modal controls
+  // Add item & edit item form
   $("act-add-item").addEventListener("click", () => openItemModal(null));
   $("act-scan-ean-lookup").addEventListener("click", () => startEanScanner("lookup"));
 
@@ -1123,38 +2577,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("btn-view-linked-receipt").addEventListener("click", () => {
     const rec = getReceiptById($("item-receipt-select").value);
-    if (rec?.image_url) openReceiptViewer(rec.image_url, `${rec.store_name} · ${rec.purchase_date || ""}`);
+    if (rec?.image_url) openImageViewer(rec.image_url, `${rec.store_name} · ${rec.purchase_date || ""}`);
   });
 
   $("btn-item-take-photo").addEventListener("click", () => {
     $("input-item-photo").value = "";
     $("input-item-photo").click();
   });
-
   $("input-item-photo").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (file) handleItemPhotoSelected(file);
   });
-
   $("btn-item-scan-ean").addEventListener("click", () => startEanScanner("fill_item"));
 
-  // Save Item (Insert or Update)
   $("form-item").addEventListener("submit", async (e) => {
     e.preventDefault();
     const editId = $("item-id").value;
     try {
       let imageUrl = undefined;
-      if (state.pendingItemBlob) {
-        imageUrl = await uploadMedia(state.pendingItemBlob, "items");
-      }
+      if (state.pendingItemBlob) imageUrl = await uploadMedia(state.pendingItemBlob, "items");
 
-      const tagsArr = $("item-tags")
-        .value.split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-
+      const tagsArr = $("item-tags").value.split(",").map((t) => t.trim()).filter(Boolean);
       const payload = {
         project_id: state.activeProjectId,
+        folder_id: $("item-folder-select").value || null,
         receipt_id: $("item-receipt-select").value || null,
         name: $("item-name").value.trim(),
         status: $("item-status").value,
@@ -1169,14 +2615,12 @@ document.addEventListener("DOMContentLoaded", () => {
         notes: $("item-notes").value.trim() || null,
         ai_description: state.pendingItemAiDesc || null
       };
+      if (!editId) payload.sort_order = state.items.length;
       if (imageUrl !== undefined) payload.image_url = imageUrl;
 
       let err;
-      if (editId) {
-        ({ error: err } = await sb.from("items").update(payload).eq("id", editId));
-      } else {
-        ({ error: err } = await sb.from("items").insert(payload));
-      }
+      if (editId) ({ error: err } = await sb.from("items").update(payload).eq("id", editId));
+      else ({ error: err } = await sb.from("items").insert(payload));
       if (err) throw err;
 
       closeModal("modal-item");
@@ -1198,18 +2642,16 @@ document.addEventListener("DOMContentLoaded", () => {
     await loadProjectData();
   });
 
-  // Reverse visual search
+  // Visual finder
   $("btn-find-by-photo").addEventListener("click", () => {
     requirePin(() => {
       $("input-find-photo").value = "";
       $("input-find-photo").click();
     });
   });
-
   $("input-find-photo").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (file) handleFindPhotoSelected(file);
   });
-
   $("btn-find-by-ean").addEventListener("click", () => startEanScanner("lookup"));
 });

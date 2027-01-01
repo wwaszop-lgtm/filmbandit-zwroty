@@ -1,5 +1,5 @@
-// Netlify Function: Gemini AI proxy for ZWROTY (FILMBANDIT.STUDIO)
-// Env vars required on Netlify:
+// Netlify Function: Gemini AI proxy for ZWROTY v2 (FILMBANDIT.STUDIO)
+// Env vars on Netlify:
 //   GEMINI_API_KEY  - klucz API z Google AI Studio
 //   AI_PIN          - opcjonalnie (domyslnie "1916")
 //   GEMINI_MODEL    - opcjonalnie (domyslnie "gemini-3.5-flash-lite")
@@ -7,8 +7,8 @@
 const HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
+  "Access-Control-Allow-Headers": "Content-Type, x-scan-pin",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
 };
 
 function jsonResp(statusCode, payload) {
@@ -75,8 +75,18 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") {
     return { statusCode: 204, headers: HEADERS, body: "" };
   }
+
+  // Health/status check for Settings modal
+  if (event.httpMethod === "GET") {
+    return jsonResp(200, {
+      ok: true,
+      configured: !!process.env.GEMINI_API_KEY,
+      pinRequired: true
+    });
+  }
+
   if (event.httpMethod !== "POST") {
-    return jsonResp(405, { error: "Tylko metoda POST." });
+    return jsonResp(405, { error: "Tylko metoda GET lub POST." });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -92,11 +102,20 @@ exports.handler = async (event) => {
   }
 
   const expectedPin = String(process.env.AI_PIN || "1916").trim();
-  if (String(body.pin || "").trim() !== expectedPin) {
-    return jsonResp(401, { error: "Niepoprawny PIN do skanera AI." });
+  const suppliedPin = String(body.pin || event.headers?.["x-scan-pin"] || "").trim();
+  if (suppliedPin !== expectedPin) {
+    return jsonResp(401, { error: "Niepoprawny PIN do skanera AI.", pinRequired: true });
   }
 
-  const { action, imageBase64, mimeType = "image/jpeg", candidates = [], defaultReturnDays = 30 } = body;
+  const {
+    action,
+    imageBase64,
+    mimeType = "image/jpeg",
+    candidates = [],
+    defaultReturnDays = 30,
+    folderName = "",
+    batchHint = ""
+  } = body;
 
   if (action === "verify_pin") {
     return jsonResp(200, { ok: true });
@@ -126,7 +145,7 @@ Zasady:
 - document_number: numer paragonu/faktury jeśli widoczny, inaczej "".
 - total_amount: łączna kwota brutto jako liczba (np. 349.90).
 - suggested_return_days: ile dni na zwrot daje zazwyczaj ta sieć w Polsce (np. IKEA=365, ZARA/H&M/Reserved/Massimo Dutti/COS/Pull&Bear=30, TK Maxx=28, Castorama/Leroy Merlin/Obi=30, jeśli na paragonie podano inny termin użyj tego z paragonu, w razie wątpliwości ${defaultReturnDays}).
-- items: tablica wszystkich pozycji zakupowych (pomiń reklamówki/torby foliowe za grosze tylko jeśli wyraźnie nieistotne, albo zostaw jeśli mogą być rozliczane). Dla każdej pozycji:
+- items: tablica wszystkich pozycji zakupowych. Dla każdej pozycji:
   - name: czytelna nazwa po polsku (rozwiń skróty z paragonu jeśli oczywiste, np. "MARYN CZAR M" -> "Marynarka czarna M")
   - price: cena jednostkowa brutto jako liczba (uwzględnij rabaty przypisane do tej pozycji!)
   - quantity: liczba sztuk (int, domyślnie 1)
@@ -161,17 +180,22 @@ Format JSON:
     }
 
     if (action === "tag_item") {
-      const prompt = `Jesteś asystentem garderoby i rekwizytorni filmowej.
-Spójrz na zdjęcie przedmiotu (ubrania, butów, dodatku lub rekwizytu) i opisz go po polsku tak, aby później łatwo było go rozpoznać i dopasować do paragonu przy zwrocie.
+      const ctxLines = [];
+      if (folderName) ctxLines.push(`Kontekst folderu/sklepu: "${folderName}".`);
+      if (batchHint) ctxLines.push(`Wskazówka użytkownika do opisu: "${batchHint}".`);
+      const extraCtx = ctxLines.length ? "\n" + ctxLines.join("\n") + "\n" : "";
+
+      const prompt = `Jesteś asystentem garderoby i rekwizytorni filmowej.${extraCtx}
+Spójrz na zdjęcie przedmiotu (ubrania, butów, dodatku lub rekwizytu) i opisz go po polsku tak, aby był uporządkowany w katalogu i łatwy do znalezienia przy zwrocie.
 Zwróć WYŁĄCZNIE poprawny JSON:
 {
-  "name": "Krótka, konkretna nazwa przedmiotu (np. Czarna marynarka dwurzędowa / Ceramiczny wazon beżowy)",
+  "name": "Krótka, konkretna nazwa przedmiotu (np. Marynarka czarna dwurzędowa / Wazon ceramiczny beżowy)",
   "category": "odzież | obuwie | dodatki | rekwizyt | wnętrza | inne",
   "color": "główny kolor po polsku (np. czarny, beżowy, granatowy, złoty)",
   "size": "rozmiar jeśli widać metkę na zdjęciu, inaczej pusty string",
   "ean": "kod kreskowy/EAN jeśli wyraźnie widać cyfry na metce, inaczej pusty string",
   "tags": ["5 do 8 konkretnych słów kluczowych: materiał, krój, detale, marka jeśli widać"],
-  "ai_description": "Jedno konkretne zdanie opisujące cechy szczególne (materiał, guziki, wzór, kształt, marka) pomocne przy szukaniu wizualnym."
+  "ai_description": "Jedno konkretne, uporządkowane zdanie opisujące cechy szczególne (materiał, guziki, wzór, kształt, marka) pomocne przy szukaniu wizualnym."
 }`;
 
       const { parsed, model } = await callGemini({ apiKey, parts: [{ text: prompt }, imagePart] });
@@ -179,14 +203,14 @@ Zwróć WYŁĄCZNIE poprawny JSON:
     }
 
     if (action === "find_item") {
-      const compact = (Array.isArray(candidates) ? candidates : []).slice(0, 150);
+      const compact = (Array.isArray(candidates) ? candidates : []).slice(0, 180);
       const prompt = `Jesteś asystentem zwrotów na planie filmowym.
-Użytkownik zrobił zdjęcie fizycznego przedmiotu (ubrania lub rekwizytu) i chce znaleźć, która pozycja z poniższej listy zakupów w projekcie odpowiada temu przedmiotowi (żeby szybko otworzyć właściwy paragon i zrobić zwrot).
+Użytkownik zrobił zdjęcie fizycznego przedmiotu (ubrania lub rekwizytu) i chce znaleźć, która pozycja z poniższej listy zakupów w projekcie odpowiada temu przedmiotowi (żeby szybko otworzyć szczegóły, folder i właściwy paragon).
 
 Oto lista przedmiotów zapisanych w projekcie (JSON):
 ${JSON.stringify(compact)}
 
-Przeanalizuj dokładnie zdjęcie (typ rzeczy, kolor, fason, materiał, markę/metkę jeśli widać) i dopasuj maksymalnie 3 najbardziej pasujące pozycje z listy.
+Przeanalizuj dokładnie zdjęcie (typ rzeczy, kolor, fason, materiał, markę/metkę jeśli widać) i dopasuj maksymalnie 4 najbardziej pasujące pozycje z listy (posortowane od najwyższego dopasowania).
 Jeśli nic nie pasuje sensownie, zwróć pustą tablicę matches.
 
 Zwróć WYŁĄCZNIE poprawny JSON:
@@ -196,7 +220,7 @@ Zwróć WYŁĄCZNIE poprawny JSON:
     {
       "item_id": "dokładne id z listy",
       "confidence": 85,
-      "reason": "Krótkie wyjaśnienie po polsku dlaczego pasuje (np. ta sama czarna marynarka, sklep ZARA)"
+      "reason": "Krótkie wyjaśnienie po polsku dlaczego pasuje (np. czarna marynarka, folder ZARA)"
     }
   ]
 }`;
