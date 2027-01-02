@@ -5,6 +5,9 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]);
+
 function jsonRes(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -17,7 +20,31 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet({ env }) {
-  return jsonRes({ configured: Boolean(env.GEMINI_API_KEY) });
+  const configuredModel = String(env.GEMINI_MODEL || "").trim();
+  const activeModel = (!configuredModel || DEPRECATED_MODELS.has(configuredModel)) ? DEFAULT_MODEL : configuredModel;
+  return jsonRes({ configured: Boolean(env.GEMINI_API_KEY), model: activeModel });
+}
+
+async function callGeminiModel(model, apiKey, parts) {
+  const endpoint =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) +
+    ":generateContent?key=" +
+    encodeURIComponent(apiKey);
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json"
+      }
+    })
+  });
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, json };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -41,12 +68,10 @@ export async function onRequestPost({ request, env }) {
       return jsonRes({ ok: true });
     }
 
-    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-    const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(model) +
-      ":generateContent?key=" +
-      encodeURIComponent(apiKey);
+    let model = String(env.GEMINI_MODEL || "").trim();
+    if (!model || DEPRECATED_MODELS.has(model)) {
+      model = DEFAULT_MODEL;
+    }
 
     let prompt = "";
     const parts = [];
@@ -60,7 +85,7 @@ export async function onRequestPost({ request, env }) {
         '"purchase_date": "YYYY-MM-DD",' +
         '"document_type": "faktura" lub "paragon",' +
         '"document_number": "numer faktury/paragonu lub pusty string",' +
-        '"payment_method": "gotowka" lub "przelew" lub "karta",' +
+        '"payment_method": "gotowka" lub "przelew" lub "karta" lub "blik",' +
         '"total_amount": liczba (brutto w PLN),' +
         '"suggested_return_days": liczba (domyślnie ' + defDays + ', jeśli na kwicie widać inny termin zwrotu wpisz go),' +
         '"items": [{"name": "czytelna polska nazwa produktu", "price": liczba jednostkowa brutto, "quantity": liczba całkowita, "size": "rozmiar lub pusty", "category": "odzież|obuwie|dodatki|rekwizyt|wnętrza|inne", "color": "kolor lub pusty", "ean": "kod lub pusty"}]' +
@@ -94,25 +119,17 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    const gemRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: "application/json"
-        }
-      })
-    });
+    let result = await callGeminiModel(model, apiKey, parts);
+    if (!result.ok && model !== DEFAULT_MODEL) {
+      result = await callGeminiModel(DEFAULT_MODEL, apiKey, parts);
+    }
 
-    const gemJson = await gemRes.json().catch(() => ({}));
-    if (!gemRes.ok) {
-      const msg = gemJson?.error?.message || `Błąd Gemini API (${gemRes.status})`;
+    if (!result.ok) {
+      const msg = result.json?.error?.message || `Błąd Gemini API (${result.status})`;
       return jsonRes({ error: msg }, 502);
     }
 
-    const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const rawText = result.json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
 
     let parsed;

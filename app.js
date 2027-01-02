@@ -1,5 +1,5 @@
 // =========================================================================
-// ZWROTY v2 — FILMBANDIT.STUDIO (app.js — CZĘŚĆ 1 z 2)
+// ZWROTY v2.1 — FILMBANDIT.STUDIO (app.js — CZĘŚĆ 1 z 2)
 // =========================================================================
 const SUPABASE_URL = "https://jmnsdixlspqjkgnctxgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gZeOOBP4n2Kj_eIbw-gzEA_H2tzaxT9";
@@ -8,38 +8,20 @@ const SETTINGS_KEY = "fb_zwroty_settings_v2";
 const PIN_KEY = "fb_zwroty_pin";
 const INSTALL_HIDE_KEY = "fb_zwroty_hide_install_v1";
 const FINANCE_OPEN_KEY = "fb_zwroty_fin_drawer_v1";
+const FINANCE_CAL_KEY = "fb_zwroty_fin_inc_cal_v1";
 const UNFILED_FOLDER_ID = "__UNFILED__";
 const ADMIN_EMAIL = "wwaszop@gmail.com";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ===== MOTYWY (W TYM LUXURY) I PALETY =====
+// ===== 8 ORYGINALNYCH MOTYWÓW Z STYLES.CSS + LUXURY =====
 const THEMES = [
-  {
-    id: "luxury",
-    name: "LUXURY",
-    desc: "Głębokie szkło i szampańskie złoto",
-    light: false,
-    meta: "#06070b",
-    preview: "linear-gradient(135deg,#070910 0%,#1c2541 52%,#d4af37 100%)",
-    palette: [
-      "linear-gradient(135deg,rgba(212,175,55,0.78),rgba(92,68,18,0.88))",
-      "linear-gradient(135deg,rgba(56,108,198,0.78),rgba(19,35,74,0.88))",
-      "linear-gradient(135deg,rgba(148,163,184,0.74),rgba(30,41,59,0.88))",
-      "linear-gradient(135deg,rgba(16,185,129,0.74),rgba(6,78,59,0.88))",
-      "linear-gradient(135deg,rgba(190,24,93,0.74),rgba(80,7,36,0.88))",
-      "linear-gradient(135deg,rgba(124,58,237,0.74),rgba(46,16,101,0.88))",
-      "linear-gradient(135deg,rgba(180,83,9,0.76),rgba(69,26,3,0.88))",
-      "linear-gradient(135deg,rgba(51,65,85,0.82),rgba(15,23,42,0.92))"
-    ]
-  },
   {
     id: "apple-light",
     name: "Apple Light",
-    desc: "Jasne szkło iOS",
     light: true,
     meta: "#eef1f7",
-    preview: "linear-gradient(135deg,#eef1f7,#007aff)",
+    dots: ["#eef1f7", "#007aff", "#5856d6"],
     palette: [
       "linear-gradient(135deg,#007aff,#5856d6)",
       "linear-gradient(135deg,#34c759,#0f9d58)",
@@ -52,57 +34,139 @@ const THEMES = [
     ]
   },
   {
+    id: "studio-light",
+    name: "Studio Light",
+    light: true,
+    meta: "#f7f4ee",
+    dots: ["#f7f4ee", "#ea580c", "#0d9488"],
+    palette: [
+      "linear-gradient(135deg,#ea580c,#c2410c)",
+      "linear-gradient(135deg,#0d9488,#0f766e)",
+      "linear-gradient(135deg,#ca8a04,#a16207)",
+      "linear-gradient(135deg,#d97706,#b45309)",
+      "linear-gradient(135deg,#2563eb,#1d4ed8)",
+      "linear-gradient(135deg,#be123c,#9f1239)",
+      "linear-gradient(135deg,#4d7c0f,#3f6212)",
+      "linear-gradient(135deg,#44403c,#1c1917)"
+    ]
+  },
+  {
     id: "apple-dark",
     name: "Apple Dark",
-    desc: "Ciemny grafit OLED",
     light: false,
-    meta: "#0b0d14",
-    preview: "linear-gradient(135deg,#0b0d14,#2563eb)",
+    meta: "#0b0c10",
+    dots: ["#0b0c10", "#0a84ff", "#5e5ce6"],
     palette: [
-      "linear-gradient(135deg,#2563eb,#4f46e5)",
-      "linear-gradient(135deg,#059669,#047857)",
-      "linear-gradient(135deg,#d97706,#b45309)",
-      "linear-gradient(135deg,#7c3aed,#5b21b6)",
-      "linear-gradient(135deg,#0891b2,#0e7490)",
-      "linear-gradient(135deg,#e11d48,#9f1239)",
-      "linear-gradient(135deg,#334155,#0f172a)",
-      "linear-gradient(135deg,#0284c7,#0369a1)"
+      "linear-gradient(135deg,#0a84ff,#5e5ce6)",
+      "linear-gradient(135deg,#30d158,#059669)",
+      "linear-gradient(135deg,#ff9f0a,#d97706)",
+      "linear-gradient(135deg,#bf5af2,#7c3aed)",
+      "linear-gradient(135deg,#64d2ff,#0284c7)",
+      "linear-gradient(135deg,#ff375f,#be123c)",
+      "linear-gradient(135deg,#5ac8fa,#2563eb)",
+      "linear-gradient(135deg,#334155,#0f172a)"
     ]
   },
   {
-    id: "miami-vice",
-    name: "Miami Vice",
-    desc: "Neonowy zachód i palmy",
+    id: "gta6",
+    name: "GTA VI / Vice",
     light: false,
-    meta: "#120428",
-    preview: "linear-gradient(135deg,#ff2a85,#00f0ff)",
+    meta: "#110722",
+    dots: ["#110722", "#ff2d95", "#00f0ff"],
     palette: [
-      "linear-gradient(135deg,#ff2a85,#7928ca)",
+      "linear-gradient(135deg,#ff2d95,#7928ca)",
       "linear-gradient(135deg,#00d2ff,#3a7bd5)",
-      "linear-gradient(135deg,#ff6a00,#ee0979)",
+      "linear-gradient(135deg,#ff9233,#ff2d95)",
       "linear-gradient(135deg,#8e2de2,#4a00e0)",
-      "linear-gradient(135deg,#11998e,#38ef7d)",
+      "linear-gradient(135deg,#00f0ff,#0072ff)",
       "linear-gradient(135deg,#f953c6,#b91d73)",
       "linear-gradient(135deg,#fc4a1a,#f7b733)",
-      "linear-gradient(135deg,#00c6ff,#0072ff)"
+      "linear-gradient(135deg,#11998e,#38ef7d)"
     ]
   },
   {
-    id: "cinema-noir",
-    name: "Cinema Noir",
-    desc: "Filmowy antracyt i czerwień",
+    id: "horror",
+    name: "Horror",
     light: false,
-    meta: "#0c0c0f",
-    preview: "linear-gradient(135deg,#111116,#dc2626)",
+    meta: "#090305",
+    dots: ["#090305", "#e50914", "#ff6b6b"],
     palette: [
-      "linear-gradient(135deg,#dc2626,#7f1d1d)",
-      "linear-gradient(135deg,#27272a,#09090b)",
-      "linear-gradient(135deg,#b45309,#78350f)",
-      "linear-gradient(135deg,#3f3f46,#18181b)",
-      "linear-gradient(135deg,#0f766e,#134e4a)",
+      "linear-gradient(135deg,#e50914,#7f1d1d)",
       "linear-gradient(135deg,#991b1b,#450a0a)",
-      "linear-gradient(135deg,#52525b,#27272a)",
-      "linear-gradient(135deg,#1d4ed8,#1e3a8a)"
+      "linear-gradient(135deg,#b91c1c,#18181b)",
+      "linear-gradient(135deg,#52525b,#09090b)",
+      "linear-gradient(135deg,#be123c,#4c0519)",
+      "linear-gradient(135deg,#b45309,#451a03)",
+      "linear-gradient(135deg,#3f3f46,#18181b)",
+      "linear-gradient(135deg,#dc2626,#450a0a)"
+    ]
+  },
+  {
+    id: "barbie",
+    name: "Barbie",
+    light: false,
+    meta: "#2d0822",
+    dots: ["#2d0822", "#ff2da0", "#ff9ce3"],
+    palette: [
+      "linear-gradient(135deg,#ff2da0,#be185d)",
+      "linear-gradient(135deg,#f472b6,#db2777)",
+      "linear-gradient(135deg,#c026d3,#86198f)",
+      "linear-gradient(135deg,#ec4899,#9d174d)",
+      "linear-gradient(135deg,#a855f7,#7e22ce)",
+      "linear-gradient(135deg,#fb7185,#e11d48)",
+      "linear-gradient(135deg,#f43f5e,#be123c)",
+      "linear-gradient(135deg,#d946ef,#a21caf)"
+    ]
+  },
+  {
+    id: "sincity",
+    name: "Sin City",
+    light: false,
+    meta: "#060607",
+    dots: ["#060607", "#e11d48", "#f4f4f5"],
+    palette: [
+      "linear-gradient(135deg,#e11d48,#881337)",
+      "linear-gradient(135deg,#27272a,#09090b)",
+      "linear-gradient(135deg,#52525b,#18181b)",
+      "linear-gradient(135deg,#be123c,#18181b)",
+      "linear-gradient(135deg,#3f3f46,#09090b)",
+      "linear-gradient(135deg,#71717a,#27272a)",
+      "linear-gradient(135deg,#9f1239,#4c0519)",
+      "linear-gradient(135deg,#18181b,#000000)"
+    ]
+  },
+  {
+    id: "hud",
+    name: "HUD Tactical",
+    light: false,
+    meta: "#07110d",
+    dots: ["#07110d", "#10b981", "#f59e0b"],
+    palette: [
+      "linear-gradient(135deg,#10b981,#065f46)",
+      "linear-gradient(135deg,#f59e0b,#92400e)",
+      "linear-gradient(135deg,#059669,#064e3b)",
+      "linear-gradient(135deg,#0d9488,#115e59)",
+      "linear-gradient(135deg,#65a30d,#365314)",
+      "linear-gradient(135deg,#0284c7,#075985)",
+      "linear-gradient(135deg,#d97706,#78350f)",
+      "linear-gradient(135deg,#1e293b,#064e3b)"
+    ]
+  },
+  {
+    id: "luxury",
+    name: "LUXURY",
+    light: false,
+    meta: "#06070b",
+    dots: ["#06070b", "#d4af37", "#386cc6"],
+    palette: [
+      "linear-gradient(135deg,rgba(212,175,55,0.82),rgba(92,68,18,0.90))",
+      "linear-gradient(135deg,rgba(56,108,198,0.82),rgba(19,35,74,0.90))",
+      "linear-gradient(135deg,rgba(148,163,184,0.78),rgba(30,41,59,0.90))",
+      "linear-gradient(135deg,rgba(16,185,129,0.78),rgba(6,78,59,0.90))",
+      "linear-gradient(135deg,rgba(190,24,93,0.78),rgba(80,7,36,0.90))",
+      "linear-gradient(135deg,rgba(124,58,237,0.78),rgba(46,16,101,0.90))",
+      "linear-gradient(135deg,rgba(180,83,9,0.80),rgba(69,26,3,0.90))",
+      "linear-gradient(135deg,rgba(51,65,85,0.84),rgba(15,23,42,0.92))"
     ]
   }
 ];
@@ -136,6 +200,25 @@ const CSV_COLUMNS = [
   { key: "receipt_url", label: "Link do zdjęcia faktury", basic: false }
 ];
 
+const ENTRY_TYPE_META = {
+  advance: { label: "Zaliczka", ico: "💼", sign: "+" },
+  expense: { label: "Inny koszt", ico: "⛽", sign: "−" },
+  deposit: { label: "Kaucja", ico: "🔐", sign: "−" },
+  refund:  { label: "Zwrot kasy", ico: "↩️", sign: "−" }
+};
+
+const ADV_CATEGORIES = {
+  zaliczka: "💼 Zaliczka",
+  paliwo: "⛽ Paliwo",
+  kurier: "📦 Kurier / InPost",
+  parking: "🅿️ Parking",
+  dieta: "☕ Dieta / catering",
+  wypozyczenie: "🎬 Wypożyczenie",
+  drobne: "🛠️ Drobne zakupy",
+  rozliczenie: "↩️ Rozliczenie",
+  inne: "📌 Inne"
+};
+
 // ===== STAN APLIKACJI =====
 const state = {
   user: null,
@@ -143,7 +226,7 @@ const state = {
   authMode: "login",
   projects: [],
   currentProjectId: null,
-  currentRole: "owner", // owner | full | full_no_finance | view_no_finance
+  currentRole: "owner",
   folders: [],
   items: [],
   receipts: [],
@@ -162,10 +245,16 @@ const state = {
   folderReorderMode: false,
   itemReorderMode: false,
 
+  // Centrum rozliczeń
+  advFilter: "all",
+  includeCalendarInFinance: localStorage.getItem(FINANCE_CAL_KEY) === "1",
+  advancePhotoData: null,
+  advancePhotoCleared: false,
+
   // Kalendarz
   calOpen: false,
   calYear: new Date().getFullYear(),
-  calMonth: new Date().getMonth(), // 0-11
+  calMonth: new Date().getMonth(),
   calSelectedDates: new Set(),
   calWorkerColor: WORKER_COLORS[0],
 
@@ -176,7 +265,6 @@ const state = {
   folderColor: "",
   folderPhotoData: null,
   folderPhotoCleared: false,
-  advancePhotoData: null,
   itemPhotoData: null,
   receiptPhotoData: null,
   receiptScanRows: [],
@@ -196,7 +284,6 @@ const state = {
   pendingPinAction: null,
   aiConfigured: false,
 
-  // Ustawienia lokalne
   settings: {
     theme: "apple-light",
     gridCols: 3,
@@ -256,19 +343,10 @@ function payMethodLabel(m) {
   const map = {
     gotowka: window.t("pay_gotowka", "💵 Gotówka"),
     przelew: window.t("pay_przelew", "🏦 Przelew"),
-    karta: window.t("pay_karta", "💳 Karta")
+    karta: window.t("pay_karta", "💳 Karta"),
+    blik: "📱 BLIK"
   };
   return map[m] || m || "💵 Gotówka";
-}
-
-function roleLabel(role) {
-  const map = {
-    owner: window.t("role_owner", "Właściciel"),
-    full: window.t("role_full", "1. Pełny dostęp (z rozliczeniami)"),
-    full_no_finance: window.t("role_full_no_finance", "2. Pełny dostęp (bez rozliczeń)"),
-    view_no_finance: window.t("role_view_no_finance", "3. Tylko podgląd (bez rozliczeń)")
-  };
-  return map[role] || role;
 }
 
 function canWrite() {
@@ -307,6 +385,23 @@ function closeModal(id) {
 function closeAllMenus() {
   $$(".dropdown-menu.open").forEach((m) => m.classList.remove("open"));
   $$(".menu-trigger[aria-expanded='true']").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  $$(".has-open-menu").forEach((el) => el.classList.remove("has-open-menu"));
+}
+
+function openMenuElement(menu, trigger) {
+  menu.classList.add("open");
+  trigger.setAttribute("aria-expanded", "true");
+  let parent = menu.parentElement;
+  while (parent && parent !== document.body) {
+    if (
+      parent.matches(
+        ".top-header, #project-panel, #active-folder-banner, .dashboard-segment, .folder-actions-bar, .filter-bar-row"
+      )
+    ) {
+      parent.classList.add("has-open-menu");
+    }
+    parent = parent.parentElement;
+  }
 }
 
 function openImageViewer(url, title = "Podgląd") {
@@ -316,7 +411,7 @@ function openImageViewer(url, title = "Podgląd") {
   $("#image-viewer").classList.add("open");
 }
 
-// ===== KOMPRESJA I UPLOAD ZDJĘĆ (STORAGE LUB FALLBACK DATA URL) =====
+// ===== KOMPRESJA I UPLOAD ZDJĘĆ =====
 async function compressImageFile(fileOrBlob, maxDim = 1280, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -339,15 +434,10 @@ async function compressImageFile(fileOrBlob, maxDim = 1280, quality = 0.78) {
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         const base64 = dataUrl.split(",")[1];
-        canvas.toBlob(
-          (blob) => resolve({ dataUrl, base64, blob }),
-          "image/jpeg",
-          quality
-        );
+        canvas.toBlob((blob) => resolve({ dataUrl, base64, blob }), "image/jpeg", quality);
       };
       img.src = reader.result;
     };
@@ -377,7 +467,7 @@ async function uploadImageAsset(compressed, folderPrefix = "misc") {
   return dataUrl;
 }
 
-// ===== AI ENDPOINT + LOGOWANIE ZUŻYCIA + PIN =====
+// ===== AI ENDPOINT + PIN =====
 function getSavedPin() {
   return localStorage.getItem(PIN_KEY) || "";
 }
@@ -400,7 +490,7 @@ async function checkAIStatus() {
     state.aiConfigured = Boolean(j.configured);
     if (pill) {
       pill.textContent = state.aiConfigured
-        ? "✅ Skaner AI (Gemini) gotowy"
+        ? `✅ Skaner AI gotowy (${j.model || "Gemini"})`
         : "⚠️ Brak GEMINI_API_KEY w Cloudflare";
     }
   } catch {
@@ -429,9 +519,7 @@ async function logAIUsage(action) {
       project_id: state.currentProjectId || null,
       action
     });
-  } catch {
-    // cichy fallback
-  }
+  } catch {}
 }
 
 async function callAI(action, payload = {}) {
@@ -451,13 +539,11 @@ async function callAI(action, payload = {}) {
   if (!res.ok || !json.ok) {
     throw new Error(json.error || `Błąd AI (${res.status})`);
   }
-  if (action !== "verify_pin") {
-    logAIUsage(action);
-  }
+  if (action !== "verify_pin") logAIUsage(action);
   return json.data;
 }
 
-// ===== MOTYWY (W TYM LUXURY) I USTAWIENIA =====
+// ===== MOTYWY (8 ORYGINALNYCH + LUXURY) I SWATCHE =====
 function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -473,7 +559,7 @@ function saveSettings() {
 }
 
 function getActiveThemeObj() {
-  return THEMES.find((t) => t.id === state.settings.theme) || THEMES[1];
+  return THEMES.find((t) => t.id === state.settings.theme) || THEMES[0];
 }
 
 function applyTheme() {
@@ -503,9 +589,10 @@ function renderThemesGrid() {
     const active = t.id === state.settings.theme ? "active" : "";
     return `
       <button type="button" class="theme-card ${active}" data-pick-theme="${t.id}">
-        <div class="theme-swatch" style="background:${t.preview}"></div>
-        <div class="theme-name">${esc(t.name)}</div>
-        <div class="theme-desc">${esc(t.desc)}</div>
+        <div class="theme-dots">
+          ${t.dots.map((d) => `<span class="theme-dot" style="background:${d}"></span>`).join("")}
+        </div>
+        <div class="theme-card-name">${esc(t.name)}</div>
       </button>
     `;
   }).join("");
@@ -516,17 +603,17 @@ function renderColorSwatches(containerId, palette, selectedValue, onSelect, allo
   if (!el) return;
   let html = "";
   if (allowEmpty) {
-    html += `<button type="button" class="swatch-btn ${!selectedValue ? "active" : ""}" data-val="" title="Domyślny" style="background:linear-gradient(135deg,#94a3b8,#475569);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900">✕</button>`;
+    html += `<button type="button" class="swatch ${!selectedValue ? "selected" : ""}" data-val="" title="Domyślny" style="background:linear-gradient(135deg,#94a3b8,#475569);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900">✕</button>`;
   }
   html += palette.map((c) => {
-    const active = selectedValue === c ? "active" : "";
-    return `<button type="button" class="swatch-btn ${active}" data-val="${esc(c)}" style="background:${c}"></button>`;
+    const sel = selectedValue === c ? "selected" : "";
+    return `<button type="button" class="swatch ${sel}" data-val="${esc(c)}" style="background:${c}"></button>`;
   }).join("");
   el.innerHTML = html;
-  el.querySelectorAll(".swatch-btn").forEach((btn) => {
+  el.querySelectorAll(".swatch").forEach((btn) => {
     btn.addEventListener("click", () => {
-      el.querySelectorAll(".swatch-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
+      el.querySelectorAll(".swatch").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
       onSelect(btn.getAttribute("data-val") || "");
     });
   });
@@ -602,7 +689,6 @@ async function onUserAuthenticated(user) {
   $("#menu-user-name").textContent = displayName;
   $("#menu-user-email").textContent = user?.email || "";
 
-  // Synchronizacja zaproszeń po mailu + przejęcie starych projektów bez właściciela
   try {
     await sb.rpc("sync_my_memberships");
   } catch (e) {
@@ -628,7 +714,7 @@ function applyRoleClasses() {
   document.body.classList.toggle("read-only", !canWrite());
 }
 
-// ===== PROJEKTY (KOLOR NAZWY + ZDJĘCIE TŁA + ROLA) =====
+// ===== PROJEKTY (KOLOR + ZDJĘCIE TŁA + ROLA) =====
 async function loadProjects(selectId = null) {
   const { data, error } = await sb
     .from("projects")
@@ -683,7 +769,6 @@ async function switchProject(projectId) {
   state.calSelectedDates.clear();
   localStorage.setItem("fb_last_project_id", projectId || "");
 
-  // Pobierz rolę użytkownika w projekcie
   const proj = getCurrentProject();
   if (proj && proj.owner_id === state.user?.id) {
     state.currentRole = "owner";
@@ -813,12 +898,10 @@ async function handleSaveProject(e) {
     payload.image_url = null;
   }
 
-  let res;
-  if (id) {
-    res = await sb.from("projects").update(payload).eq("id", id).select().single();
-  } else {
-    res = await sb.from("projects").insert(payload).select().single();
-  }
+  const res = id
+    ? await sb.from("projects").update(payload).eq("id", id).select().single()
+    : await sb.from("projects").insert(payload).select().single();
+
   if (res.error) {
     showToast("Błąd zapisu projektu: " + res.error.message);
     return;
@@ -842,10 +925,12 @@ async function handleDeleteProject() {
   await loadProjects();
 }
 
-// ===== WYSUWANY PANEL KWOT I ZALICZEK POD STRZAŁKĄ ▾ =====
+// ===== CENTRUM ROZLICZEŃ PROJEKTU (EDYCJA + ZALICZKI + KOSZTY + KAUCJE + ZWROTY + KALENDARZ) =====
 function initFinanceDrawerState() {
   const isOpen = localStorage.getItem(FINANCE_OPEN_KEY) === "1";
   setFinanceDrawerOpen(isOpen, false);
+  const chk = $("#fin-include-calendar");
+  if (chk) chk.checked = state.includeCalendarInFinance;
 }
 
 function setFinanceDrawerOpen(open, persist = true) {
@@ -875,33 +960,76 @@ function computeProjectFinances() {
     }
   }
 
+  const methods = {
+    gotowka: { in: 0, out: 0 },
+    przelew: { in: 0, out: 0 },
+    karta: { in: 0, out: 0 },
+    blik: { in: 0, out: 0 }
+  };
+
   let receiptsTotal = 0;
-  const spentByMethod = { gotowka: 0, przelew: 0, karta: 0 };
   for (const r of state.receipts) {
     const amt = Number(r.total_amount) || 0;
     receiptsTotal += amt;
-    const m = r.payment_method || "gotowka";
-    if (spentByMethod[m] !== undefined) spentByMethod[m] += amt;
+    const m = methods[r.payment_method] ? r.payment_method : "gotowka";
+    methods[m].out += amt;
   }
 
-  // Jeśli są faktury z kwotami większymi niż suma pozycji, liczymy większą z kwot jako wydatki
-  const totalOut = Math.max(spentItems, receiptsTotal);
-  const proj = getCurrentProject();
-  const advancesSum = state.advances.reduce((s, a) => s + (Number(a.amount) || 0), 0);
-  const totalIn = advancesSum > 0 ? advancesSum : Number(proj?.budget) || 0;
+  let advancesSum = 0;
+  let extraExpensesSum = 0;
+  let activeDepositsSum = 0;
+  let returnedDepositsSum = 0;
+  let refundsToProdSum = 0;
 
-  const advByMethod = { gotowka: 0, przelew: 0, karta: 0 };
   for (const a of state.advances) {
-    const m = a.payment_method || "gotowka";
-    if (advByMethod[m] !== undefined) advByMethod[m] += Number(a.amount) || 0;
+    const amt = Number(a.amount) || 0;
+    const type = a.entry_type || "advance";
+    const m = methods[a.payment_method] ? a.payment_method : "gotowka";
+
+    if (type === "advance") {
+      advancesSum += amt;
+      methods[m].in += amt;
+    } else if (type === "expense") {
+      extraExpensesSum += amt;
+      methods[m].out += amt;
+    } else if (type === "deposit") {
+      if (a.is_returned) {
+        returnedDepositsSum += amt;
+      } else {
+        activeDepositsSum += amt;
+        methods[m].out += amt;
+      }
+    } else if (type === "refund") {
+      refundsToProdSum += amt;
+      methods[m].out += amt;
+    }
   }
 
+  const calendarTotal = state.workLogs.reduce((s, l) => s + (Number(l.total_amount) || 0), 0);
+  const purchaseSpend = Math.max(spentItems, receiptsTotal);
+  const totalOut =
+    purchaseSpend +
+    extraExpensesSum +
+    activeDepositsSum +
+    refundsToProdSum +
+    (state.includeCalendarInFinance ? calendarTotal : 0);
+
+  const proj = getCurrentProject();
+  const baseBudget = Number(proj?.budget) || 0;
+  const totalIn = advancesSum > 0 ? advancesSum : baseBudget;
   const balance = totalIn - totalOut;
   const pct = totalIn > 0 ? Math.round((totalOut / totalIn) * 100) : 0;
 
   return {
+    baseBudget,
     spentItems,
     receiptsTotal,
+    purchaseSpend,
+    extraExpensesSum,
+    activeDepositsSum,
+    returnedDepositsSum,
+    refundsToProdSum,
+    calendarTotal,
     totalOut,
     toReturn,
     returned,
@@ -910,8 +1038,7 @@ function computeProjectFinances() {
     totalIn,
     balance,
     pct,
-    advByMethod,
-    spentByMethod
+    methods
   };
 }
 
@@ -923,104 +1050,226 @@ function renderFinancePanel() {
   $("#stat-toreturn").textContent = fmtMoney(f.toReturn);
   $("#stat-returned").textContent = fmtMoney(f.returned);
   $("#stat-urgent").textContent = String(f.urgentCount);
+  $("#stat-urgent-card")?.classList.toggle("urgent", f.urgentCount > 0);
 
   const toggleSummary = $("#finance-toggle-summary");
   if (toggleSummary) {
-    const baseLbl = window.t("fin_toggle", "💰 Kwoty i zaliczki projektu");
-    toggleSummary.textContent = f.totalIn > 0 || f.totalOut > 0
-      ? `💰 ${fmtMoney(f.totalOut)} / ${fmtMoney(f.totalIn)}${f.urgentCount ? ` • 🔥${f.urgentCount}` : ""}`
-      : baseLbl;
+    toggleSummary.textContent =
+      f.totalIn > 0 || f.totalOut > 0
+        ? `💰 ${fmtMoney(f.totalOut)} / ${fmtMoney(f.totalIn)} • Saldo ${f.balance >= 0 ? "+" : ""}${fmtMoney(f.balance)}`
+        : window.t("fin_toggle", "💰 Centrum rozliczeń i zaliczek");
   }
 
+  $("#adv-budget-chip-val").textContent = `Budżet: ${fmtMoney(f.baseBudget)}`;
   $("#adv-total-in").textContent = fmtMoney(f.totalIn);
   $("#adv-total-out").textContent = fmtMoney(f.totalOut);
-  $("#adv-balance-label").textContent = f.balance >= 0
-    ? window.t("adv_bal_left", "Saldo do wydania")
-    : window.t("adv_bal_over", "Dopłata (przekroczono)");
+  $("#adv-balance-label").textContent =
+    f.balance >= 0
+      ? window.t("adv_bal_left", "Saldo do wydania")
+      : window.t("adv_bal_over", "Dopłata (przekroczono)");
   $("#adv-balance-val").textContent = fmtMoney(Math.abs(f.balance));
   $("#adv-balance-val").style.color = f.balance >= 0 ? "var(--success)" : "var(--danger)";
+  $("#adv-deposits-val").textContent = fmtMoney(f.activeDepositsSum);
   $("#adv-forecast-val").textContent = fmtMoney(f.toReturn + f.returned);
+  $("#adv-calendar-val").textContent = fmtMoney(f.calendarTotal);
 
   const badge = $("#adv-percent-badge");
   const fill = $("#adv-bar-fill");
   badge.textContent = `${f.pct}%`;
-  badge.className = "badge " + (f.pct >= 100 ? "dl-over" : f.pct >= 80 ? "dl-soon" : "dl-ok");
+  badge.className = "badge " + (f.pct >= 100 ? "dl-danger" : f.pct >= 80 ? "dl-soon" : "dl-ok");
   fill.style.width = `${Math.min(100, Math.max(0, f.pct))}%`;
   fill.style.background = f.pct >= 100 ? "#ef4444" : f.pct >= 80 ? "#f59e0b" : "#22c55e";
 
-  $("#adv-methods-row").innerHTML = `
-    <span class="adv-method-pill">${payMethodLabel("gotowka")}: ${fmtMoney(f.advByMethod.gotowka)} (wyd. ${fmtMoney(f.spentByMethod.gotowka)})</span>
-    <span class="adv-method-pill">${payMethodLabel("przelew")}: ${fmtMoney(f.advByMethod.przelew)} (wyd. ${fmtMoney(f.spentByMethod.przelew)})</span>
-    <span class="adv-method-pill">${payMethodLabel("karta")}: ${fmtMoney(f.advByMethod.karta)} (wyd. ${fmtMoney(f.spentByMethod.karta)})</span>
-  `;
+  // Saldo per metoda płatności
+  const methodKeys = ["gotowka", "przelew", "karta", "blik"];
+  $("#adv-methods-row").innerHTML = methodKeys.map((k) => {
+    const m = f.methods[k];
+    const net = m.in - m.out;
+    return `
+      <div class="adv-method-pill">
+        <span>${payMethodLabel(k)}</span>
+        <span style="font-size:11px;opacity:0.8">Wpl: ${fmtMoney(m.in)} • Wyd: ${fmtMoney(m.out)}</span>
+        <span style="font-size:11.5px;color:${net >= 0 ? "var(--success)" : "var(--danger)"}">Bilans: ${net >= 0 ? "+" : ""}${fmtMoney(net)}</span>
+      </div>
+    `;
+  }).join("");
+
+  // Lista operacji z filtrem i pełną edycją
+  $$("#adv-filter-tabs .adv-ftab").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-adv-filter") === state.advFilter);
+  });
+
+  const filtered = state.advances.filter((a) => {
+    if (state.advFilter === "all") return true;
+    return (a.entry_type || "advance") === state.advFilter;
+  });
 
   const list = $("#advances-list");
-  if (!state.advances.length) {
-    list.innerHTML = `<div style="font-size:12px;opacity:0.7;text-align:center;padding:6px 0">${esc(window.t("adv_empty", "Brak wpisanych zaliczek w tym projekcie."))}</div>`;
+  if (!filtered.length) {
+    list.innerHTML = `<div style="font-size:12px;opacity:0.72;text-align:center;padding:8px 0">Brak wpisów w tej zakładce. Kliknij <b>+ Zaliczka</b>, <b>+ Inny koszt</b> lub <b>+ Kaucja/Zwrot</b>.</div>`;
     return;
   }
 
-  list.innerHTML = state.advances.map((a) => `
-    <div class="adv-item-row">
-      <div style="min-width:0">
-        <div style="font-weight:800">${fmtMoney(a.amount)} <span style="font-weight:600;opacity:0.78">• ${payMethodLabel(a.payment_method)}</span></div>
-        <div style="font-size:11.5px;opacity:0.75">${esc(a.advance_date || "")}${a.description ? " — " + esc(a.description) : ""}</div>
+  list.innerHTML = filtered.map((a) => {
+    const type = a.entry_type || "advance";
+    const meta = ENTRY_TYPE_META[type] || ENTRY_TYPE_META.advance;
+    const catLbl = a.category && ADV_CATEGORIES[a.category] ? ADV_CATEGORIES[a.category] : "";
+    const amountColor =
+      type === "advance"
+        ? "var(--success)"
+        : type === "deposit" && a.is_returned
+          ? "var(--text-secondary)"
+          : type === "refund"
+            ? "#38bdf8"
+            : "var(--danger)";
+
+    return `
+      <div class="adv-item-row type-${esc(type)} ${a.is_returned ? "is-returned" : ""}">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <span>${meta.ico}</span>
+            <span style="color:${amountColor}">${meta.sign}${fmtMoney(a.amount)}</span>
+            <span style="font-weight:700;opacity:0.8">• ${payMethodLabel(a.payment_method)}</span>
+            ${type === "deposit" ? `<span class="badge ${a.is_returned ? "st-zwrocone" : "st-do_zwrotu"}">${a.is_returned ? "Zwrócona" : "Zamrożona"}</span>` : ""}
+          </div>
+          <div style="font-size:11.5px;opacity:0.78;margin-top:2px">
+            ${esc(a.advance_date || "")}${catLbl ? " • " + esc(catLbl) : ""}${a.person_name ? " • " + esc(a.person_name) : ""}${a.description ? " — " + esc(a.description) : ""}
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          ${type === "deposit" ? `<button type="button" class="icon-btn" data-toggle-ret="${a.id}" title="${a.is_returned ? "Oznacz jako zamrożoną" : "Oznacz kaucję jako zwróconą"}">${a.is_returned ? "↩️" : "✅"}</button>` : ""}
+          ${a.image_url ? `<button type="button" class="icon-btn" data-view-adv-img="${esc(a.image_url)}" title="Potwierdzenie">🖼️</button>` : ""}
+          <button type="button" class="icon-btn" data-edit-adv="${a.id}" title="Edytuj wpis">✏️</button>
+          <button type="button" class="icon-btn" data-del-adv="${a.id}" title="Usuń" style="color:var(--danger)">🗑️</button>
+        </div>
       </div>
-      <div style="display:flex;gap:5px;flex-shrink:0">
-        ${a.image_url ? `<button type="button" class="icon-btn" data-view-adv-img="${esc(a.image_url)}" title="Potwierdzenie">🖼️</button>` : ""}
-        <button type="button" class="icon-btn" data-del-adv="${a.id}" title="Usuń zaliczkę" style="color:var(--danger)">🗑️</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
-function openAdvanceModal() {
+function syncAdvanceTypeFields() {
+  const type = $("#adv-entry-type").value;
+  $("#adv-returned-wrap").classList.toggle("hidden", type !== "deposit");
+}
+
+function openAdvanceModal(advId = null, defaultType = "advance") {
+  const existing = advId ? state.advances.find((a) => a.id === advId) : null;
   state.advancePhotoData = null;
-  $("#adv-amount").value = "";
-  $("#adv-date").value = todayISO();
-  $("#adv-method").value = "gotowka";
-  $("#adv-desc").value = "";
-  $("#adv-preview-wrap").classList.add("hidden");
+  state.advancePhotoCleared = false;
+
+  const type = existing?.entry_type || defaultType || "advance";
+  $("#adv-id").value = existing?.id || "";
+  $("#adv-entry-type").value = type;
+  $("#adv-amount").value = existing ? existing.amount : "";
+  $("#adv-date").value = existing?.advance_date || todayISO();
+  $("#adv-method").value = existing?.payment_method || "gotowka";
+
+  const defaultCat =
+    type === "advance" ? "zaliczka" : type === "deposit" ? "wypozyczenie" : type === "refund" ? "rozliczenie" : "paliwo";
+  $("#adv-category").value = existing?.category || defaultCat;
+  $("#adv-person").value = existing?.person_name || "";
+  $("#adv-desc").value = existing?.description || "";
+  $("#adv-is-returned").checked = Boolean(existing?.is_returned);
+
+  $("#adv-modal-title").textContent = existing ? "✏️ Edytuj operację rozliczeniową" : "💼 Nowa operacja rozliczeniowa";
+  $("#btn-delete-advance").classList.toggle("hidden", !existing);
+
+  if (existing?.image_url) {
+    $("#adv-preview-img").src = existing.image_url;
+    $("#adv-preview-wrap").classList.remove("hidden");
+    $("#btn-adv-clear-photo").classList.remove("hidden");
+  } else {
+    $("#adv-preview-wrap").classList.add("hidden");
+    $("#btn-adv-clear-photo").classList.add("hidden");
+  }
+
+  syncAdvanceTypeFields();
   openModal("modal-advance");
 }
 
 async function handleSaveAdvance(e) {
   e.preventDefault();
   if (!state.currentProjectId) return;
+  const id = $("#adv-id").value;
   const amount = Number($("#adv-amount").value);
   if (!amount) return;
 
-  const image_url = state.advancePhotoData
-    ? await uploadImageAsset(state.advancePhotoData, "advances")
-    : null;
-
-  const { error } = await sb.from("advances").insert({
+  const entry_type = $("#adv-entry-type").value || "advance";
+  const payload = {
     project_id: state.currentProjectId,
+    entry_type,
     amount,
     advance_date: $("#adv-date").value || todayISO(),
-    payment_method: $("#adv-method").value,
+    payment_method: $("#adv-method").value || "gotowka",
+    category: $("#adv-category").value || null,
+    person_name: $("#adv-person").value.trim() || null,
     description: $("#adv-desc").value.trim() || null,
-    image_url,
-    created_by: state.user?.id || null
-  });
-  if (error) {
-    showToast("Błąd zapisu zaliczki: " + error.message);
+    is_returned: entry_type === "deposit" ? $("#adv-is-returned").checked : false
+  };
+
+  if (state.advancePhotoData) {
+    payload.image_url = await uploadImageAsset(state.advancePhotoData, "advances");
+  } else if (state.advancePhotoCleared) {
+    payload.image_url = null;
+  }
+
+  let res;
+  if (id) {
+    res = await sb.from("advances").update(payload).eq("id", id);
+  } else {
+    payload.created_by = state.user?.id || null;
+    res = await sb.from("advances").insert(payload);
+  }
+
+  if (res.error) {
+    showToast("Błąd zapisu operacji: " + res.error.message);
     return;
   }
   closeModal("modal-advance");
-  showToast("Zaliczka dodana.");
+  showToast(id ? "Zapisano zmiany w rozliczeniu." : "Dodano operację do rozliczenia.");
   await loadProjectData();
 }
 
+async function toggleDepositReturned(id) {
+  const item = state.advances.find((a) => a.id === id);
+  if (!item) return;
+  const next = !item.is_returned;
+  const { error } = await sb.from("advances").update({ is_returned: next }).eq("id", id);
+  if (error) showToast("Błąd aktualizacji: " + error.message);
+  else {
+    showToast(next ? "Kaucja oznaczona jako zwrócona!" : "Kaucja znów zamrożona.");
+    await loadProjectData();
+  }
+}
+
 async function deleteAdvance(id) {
-  if (!confirm("Usunąć tę zaliczkę z projektu?")) return;
+  if (!confirm("Usunąć tę pozycję z rozliczenia?")) return;
   const { error } = await sb.from("advances").delete().eq("id", id);
   if (error) {
     showToast("Błąd usuwania: " + error.message);
     return;
   }
-  showToast("Zaliczka usunięta.");
+  closeModal("modal-advance");
+  showToast("Pozycja usunięta.");
   await loadProjectData();
+}
+
+async function quickEditProjectBudget() {
+  const proj = getCurrentProject();
+  if (!proj) return;
+  const val = prompt("Podaj budżet bazowy projektu (zł):", String(proj.budget ?? 0));
+  if (val === null) return;
+  const num = Number(val.replace(",", "."));
+  if (Number.isNaN(num) || num < 0) {
+    showToast("Niepoprawna kwota.");
+    return;
+  }
+  const { error } = await sb.from("projects").update({ budget: num }).eq("id", proj.id);
+  if (error) showToast("Błąd zapisu budżetu: " + error.message);
+  else {
+    showToast("Budżet zaktualizowany.");
+    await loadProjects(proj.id);
+  }
 }
 
 async function copyFinanceReport() {
@@ -1030,25 +1279,41 @@ async function copyFinanceReport() {
   const lines = [
     `RAPORT ROZLICZENIOWY — ${proj.name}${proj.client ? " (" + proj.client + ")" : ""}`,
     `Data: ${todayISO()}`,
+    `================================`,
+    `Budżet bazowy: ${fmtMoney(f.baseBudget)}`,
+    `Zaliczki otrzymane: ${fmtMoney(f.advancesSum)}`,
+    `Faktury / Zakupy: ${fmtMoney(f.purchaseSpend)}`,
+    `Inne koszty (paliwo/kurier/itp.): ${fmtMoney(f.extraExpensesSum)}`,
+    `Kaucje zamrożone: ${fmtMoney(f.activeDepositsSum)} (zwrócone: ${fmtMoney(f.returnedDepositsSum)})`,
+    `Zwroty kasy do produkcji: ${fmtMoney(f.refundsToProdSum)}`,
+    `Dniówki ekipy (kalendarz): ${fmtMoney(f.calendarTotal)}${state.includeCalendarInFinance ? " [wliczone]" : " [poza saldem]"}`,
+    `Do zwrotu w sklepach: ${fmtMoney(f.toReturn)} | Zwrócone: ${fmtMoney(f.returned)}`,
     `--------------------------------`,
-    `Suma zaliczek: ${fmtMoney(f.totalIn)}`,
-    `Faktury / Wydatki: ${fmtMoney(f.totalOut)}`,
-    `Do zwrotu: ${fmtMoney(f.toReturn)}`,
-    `Zwrócone: ${fmtMoney(f.returned)}`,
-    `${f.balance >= 0 ? "Saldo do oddania / wydania" : "Dopłata ze środków własnych"}: ${fmtMoney(Math.abs(f.balance))}`,
+    `RAZEM WYDATKI: ${fmtMoney(f.totalOut)}`,
+    `${f.balance >= 0 ? "SALDO DO ODDANIA / WYDANIA" : "DOPŁATA ZE ŚRODKÓW WŁASNYCH"}: ${fmtMoney(Math.abs(f.balance))}`,
     ``,
-    `Transze zaliczek:`
+    `Bilans wg formy płatności:`,
+    `- Gotówka: ${f.methods.gotowka.in - f.methods.gotowka.out >= 0 ? "+" : ""}${fmtMoney(f.methods.gotowka.in - f.methods.gotowka.out)}`,
+    `- Przelew: ${f.methods.przelew.in - f.methods.przelew.out >= 0 ? "+" : ""}${fmtMoney(f.methods.przelew.in - f.methods.przelew.out)}`,
+    `- Karta: ${f.methods.karta.in - f.methods.karta.out >= 0 ? "+" : ""}${fmtMoney(f.methods.karta.in - f.methods.karta.out)}`,
+    `- BLIK: ${f.methods.blik.in - f.methods.blik.out >= 0 ? "+" : ""}${fmtMoney(f.methods.blik.in - f.methods.blik.out)}`,
+    ``,
+    `Szczegółowa lista operacji:`
   ];
+
   if (!state.advances.length) {
-    lines.push("- brak wpisanych transz");
+    lines.push("- brak wpisanych operacji");
   } else {
     state.advances.forEach((a, i) => {
-      lines.push(`${i + 1}. ${a.advance_date || ""} | ${fmtMoney(a.amount)} | ${a.payment_method}${a.description ? " | " + a.description : ""}`);
+      const m = ENTRY_TYPE_META[a.entry_type || "advance"] || ENTRY_TYPE_META.advance;
+      lines.push(
+        `${i + 1}. [${m.label}] ${a.advance_date || ""} | ${m.sign}${fmtMoney(a.amount)} | ${a.payment_method}${a.person_name ? " | " + a.person_name : ""}${a.description ? " | " + a.description : ""}${a.entry_type === "deposit" ? (a.is_returned ? " [ZWRÓCONA]" : " [ZAMROŻONA]") : ""}`
+      );
     });
   }
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
-    showToast("Skopiowano raport dla produkcji!");
+    showToast("Skopiowano pełny raport dla produkcji!");
   } catch {
     prompt("Skopiuj raport:", lines.join("\n"));
   }
@@ -1120,7 +1385,7 @@ async function handleAddMember(e) {
   await loadMembersList();
 }
 
-// ===== KALENDARZ PRACY KIEROWNIKA (KROPKI + MULTI-SELECT + SUMY) =====
+// ===== KALENDARZ PRACY KIEROWNIKA =====
 function toggleCalendarPanel(forceState = null) {
   state.calOpen = forceState !== null ? forceState : !state.calOpen;
   $("#calendar-panel").classList.toggle("hidden", !state.calOpen);
@@ -1133,7 +1398,6 @@ function renderCalendar() {
   const monthDate = new Date(state.calYear, state.calMonth, 1);
   $("#cal-month-label").textContent = monthDate.toLocaleDateString(loc, { month: "long", year: "numeric" });
 
-  // Legenda pracowników z kolorami
   const legend = $("#cal-workers-legend");
   if (!state.calWorkers.length) {
     legend.innerHTML = `<div style="font-size:12px;color:var(--text-secondary)">${esc(window.t("cal_no_workers", "Dodaj pierwszą osobę (+ Osoba), przypisz jej kolor kropki i stawkę dniówki."))}</div>`;
@@ -1147,7 +1411,6 @@ function renderCalendar() {
     `).join("");
   }
 
-  // Mapa wpisów po dacie
   const workerMap = new Map(state.calWorkers.map((w) => [w.id, w]));
   const logsByDate = new Map();
   for (const l of state.workLogs) {
@@ -1155,15 +1418,12 @@ function renderCalendar() {
     logsByDate.get(l.work_date).push(l);
   }
 
-  // Siatka dni miesiąca (Poniedziałek = 0)
   const firstDow = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
   const today = todayISO();
 
   let gridHtml = "";
-  for (let i = 0; i < firstDow; i++) {
-    gridHtml += `<div class="cal-day empty"></div>`;
-  }
+  for (let i = 0; i < firstDow; i++) gridHtml += `<div class="cal-day empty"></div>`;
 
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -1173,8 +1433,7 @@ function renderCalendar() {
 
     const dotsHtml = dayLogs.map((l) => {
       const w = workerMap.get(l.worker_id);
-      const col = w?.color || "#007aff";
-      return `<span class="cal-dot" style="background:${esc(col)}" title="${esc(w?.name || "")}"></span>`;
+      return `<span class="cal-dot" style="background:${esc(w?.color || "#007aff")}" title="${esc(w?.name || "")}"></span>`;
     }).join("");
 
     gridHtml += `
@@ -1199,7 +1458,6 @@ function renderCalendarDetails(workerMap, logsByDate) {
     return;
   }
 
-  // Pojedynczy dzień: pełna lista pracowników z edycją + dodawanie
   if (selected.length === 1) {
     const dateISO = selected[0];
     const logs = logsByDate.get(dateISO) || [];
@@ -1243,23 +1501,16 @@ function renderCalendarDetails(workerMap, logsByDate) {
     return;
   }
 
-  // WIELE ZAZNACZONYCH DNI (np. 5, 8, 12 stycznia): tabela sumująca dni, godziny i zarobki!
   const summary = new Map();
   let grandTotal = 0;
-
   for (const d of selected) {
-    const logs = logsByDate.get(d) || [];
-    for (const l of logs) {
+    for (const l of logsByDate.get(d) || []) {
       if (!summary.has(l.worker_id)) {
         const w = workerMap.get(l.worker_id);
         summary.set(l.worker_id, {
           name: w?.name || "Pracownik",
           color: w?.color || "#007aff",
-          days: 0,
-          hours: 0,
-          subhours: 0,
-          overtime: 0,
-          amount: 0
+          days: 0, hours: 0, subhours: 0, overtime: 0, amount: 0
         });
       }
       const row = summary.get(l.worker_id);
@@ -1371,13 +1622,12 @@ async function handleDeleteCalWorker() {
   const id = $("#cw-id").value;
   if (!id || !confirm("Usunąć tę osobę i wszystkie jej wpisy z kalendarza?")) return;
   const { error } = await sb.from("calendar_workers").delete().eq("id", id);
-  if (error) {
-    showToast("Błąd usuwania: " + error.message);
-    return;
+  if (error) showToast("Błąd usuwania: " + error.message);
+  else {
+    closeModal("modal-cal-worker");
+    showToast("Osoba usunięta.");
+    await loadProjectData();
   }
-  closeModal("modal-cal-worker");
-  showToast("Osoba usunięta.");
-  await loadProjectData();
 }
 
 function updateCalLogTotalPreview() {
@@ -1422,7 +1672,6 @@ function openCalLogModal(logId = null) {
   $("#cl-ot-rate").value = log ? log.overtime_rate : (w?.default_overtime_rate ?? 0);
   $("#cl-notes").value = log?.notes || "";
   updateCalLogTotalPreview();
-
   openModal("modal-cal-log");
 }
 
@@ -1469,20 +1718,19 @@ async function handleDeleteCalLog() {
   const id = $("#cl-id").value;
   if (!id || !confirm("Usunąć ten wpis z kalendarza?")) return;
   const { error } = await sb.from("work_logs").delete().eq("id", id);
-  if (error) {
-    showToast("Błąd usuwania: " + error.message);
-    return;
+  if (error) showToast("Błąd usuwania: " + error.message);
+  else {
+    closeModal("modal-cal-log");
+    showToast("Wpis usunięty.");
+    await loadProjectData();
   }
-  closeModal("modal-cal-log");
-  showToast("Wpis usunięty.");
-  await loadProjectData();
 }
 // ===== KONIEC CZĘŚCI 1 z 2 — WKLEJ CZĘŚĆ 2 PONIŻEJ =====
 // =========================================================================
-// ZWROTY v2 — FILMBANDIT.STUDIO (app.js — CZĘŚĆ 2 z 2)
+// ZWROTY v2.1 — FILMBANDIT.STUDIO (app.js — CZĘŚĆ 2 z 2)
 // =========================================================================
 
-// ===== FOLDERY / KAFELKI (Z TŁEM ZDJĘCIOWYM POD KOLOREM) =====
+// ===== FOLDERY / KAFELKI (ORYGINALNE KLASY ZE STYLES.CSS + ZDJĘCIE POD KOLOREM) =====
 function getFolderById(id) {
   return state.folders.find((f) => f.id === id) || null;
 }
@@ -1498,16 +1746,25 @@ function getFolderReceipts(folderId) {
   return state.receipts.filter((r) => directIds.has(r.id));
 }
 
+function applyGridColsStyle(cols) {
+  const c = Math.min(5, Math.max(2, Number(cols) || 3));
+  document.documentElement.style.setProperty("--cols", String(c));
+  document.documentElement.style.setProperty("--tile-font", c >= 4 ? "12.5px" : c === 3 ? "14.5px" : "16px");
+  document.documentElement.style.setProperty("--tile-sub", c >= 4 ? "10px" : "11px");
+  const grid = $("#folders-grid");
+  if (grid) grid.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
+  const slider = $("#grid-slider");
+  if (slider) slider.value = String(c);
+  const gl = $("#grid-label");
+  if (gl) gl.textContent = `${c} ${window.t("lbl_in_row", "w rzędzie")}`;
+}
+
 function renderFoldersGrid() {
   const grid = $("#folders-grid");
   if (!grid) return;
 
   const cols = Number(state.settings.gridCols) || 3;
-  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-  const slider = $("#grid-slider");
-  if (slider) slider.value = String(cols);
-  const gl = $("#grid-label");
-  if (gl) gl.textContent = `${cols} ${window.t("lbl_in_row", "w rzędzie")}`;
+  applyGridColsStyle(cols);
 
   const unfiledItems = state.items.filter((i) => !i.folder_id);
   const palette = getActiveThemeObj().palette;
@@ -1516,9 +1773,9 @@ function renderFoldersGrid() {
     grid.style.gridTemplateColumns = "1fr";
     grid.innerHTML = `
       <div class="empty-state">
-        <div style="font-size:34px;margin-bottom:6px">📁</div>
+        <div class="big-ico">📁</div>
         <div style="font-weight:800;margin-bottom:4px">Brak kafelków w tym projekcie</div>
-        <div style="font-size:12.5px;color:var(--text-secondary)">Kliknij <b>+ Kafelek</b>, żeby dodać sklep, wypożyczalnię albo aktora.</div>
+        <div style="font-size:12.5px">Kliknij <b>+ Kafelek</b>, żeby dodać sklep, wypożyczalnię albo aktora.</div>
       </div>
     `;
     return;
@@ -1531,21 +1788,21 @@ function renderFoldersGrid() {
     const urgent = fItems.filter((i) => i.status !== "zwrocone" && i.status !== "zostaje" && daysUntil(i.return_deadline) !== null && daysUntil(i.return_deadline) <= 5).length;
 
     return `
-      <div class="tile ${state.folderReorderMode ? "reordering" : ""}" data-open-folder="${f.id}" style="background:${bg}">
-        ${f.image_url ? `<img class="tile-bg" src="${esc(f.image_url)}" alt="" loading="lazy" />` : ""}
-        <div class="tile-shade"></div>
+      <div class="tile ${f.image_url ? "has-photo" : ""}" data-open-folder="${f.id}" style="background:${bg}">
+        ${f.image_url ? `<img class="tile-thumb-bg" src="${esc(f.image_url)}" alt="" loading="lazy" />` : ""}
+        <div class="tile-shine"></div>
         <div class="tile-top">
-          <span class="tile-ico">${esc(f.icon || "📁")}</span>
-          <span class="tile-count">${fItems.length}${urgent ? ` • 🔥${urgent}` : ""}</span>
+          <span class="tile-icon-pill">${esc(f.icon || "📁")}</span>
+          <span class="tile-mini-badge">${fItems.length}${urgent ? ` • 🔥${urgent}` : ""}</span>
         </div>
-        <div class="tile-bottom">
+        <div class="tile-body">
           <div class="tile-name">${esc(f.name)}</div>
           ${canSeeFinance() && fSum > 0 ? `<div class="tile-sub">${fmtMoney(fSum)}</div>` : ""}
         </div>
         ${state.folderReorderMode ? `
-          <div class="reorder-controls">
-            <button type="button" class="reorder-btn" data-move-folder="${f.id}" data-dir="-1">◀</button>
-            <button type="button" class="reorder-btn" data-move-folder="${f.id}" data-dir="1">▶</button>
+          <div class="tile-reorder-bar">
+            <button type="button" class="reorder-mini-btn" data-move-folder="${f.id}" data-dir="-1">◀</button>
+            <button type="button" class="reorder-mini-btn" data-move-folder="${f.id}" data-dir="1">▶</button>
           </div>
         ` : ""}
       </div>
@@ -1556,12 +1813,12 @@ function renderFoldersGrid() {
     const uSum = unfiledItems.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0);
     html += `
       <div class="tile tile-unfiled" data-open-folder="${UNFILED_FOLDER_ID}" style="background:linear-gradient(135deg,#475569,#1e293b)">
-        <div class="tile-shade"></div>
+        <div class="tile-shine"></div>
         <div class="tile-top">
-          <span class="tile-ico">📥</span>
-          <span class="tile-count">${unfiledItems.length}</span>
+          <span class="tile-icon-pill">📥</span>
+          <span class="tile-mini-badge">${unfiledItems.length}</span>
         </div>
-        <div class="tile-bottom">
+        <div class="tile-body">
           <div class="tile-name">Bez folderu</div>
           ${canSeeFinance() && uSum > 0 ? `<div class="tile-sub">${fmtMoney(uSum)}</div>` : ""}
         </div>
@@ -1625,7 +1882,6 @@ function renderActiveFolderUI() {
   banner.classList.add("in-folder-theme");
   segItems.classList.add("in-folder-theme");
 
-  // ZDJĘCIE TŁA KAFELKA POD KOLOROWĄ WARSTWĄ PO WEJŚCIU W KAFELEK
   const photoUrl = folder?.image_url || "";
   [bannerBgImg, segBgImg].forEach((imgEl) => {
     if (!imgEl) return;
@@ -1781,7 +2037,7 @@ function deadlineBadgeHTML(item) {
   if (!item.return_deadline || item.status === "zwrocone" || item.status === "zostaje") return "";
   const d = daysUntil(item.return_deadline);
   if (d === null) return "";
-  if (d < 0) return `<span class="badge dl-over">Po terminie ${Math.abs(d)}d</span>`;
+  if (d < 0) return `<span class="badge dl-danger">Po terminie ${Math.abs(d)}d</span>`;
   if (d <= 5) return `<span class="badge dl-soon">🔥 Zostało ${d}d</span>`;
   return `<span class="badge dl-ok">Zwrot za ${d}d</span>`;
 }
@@ -1794,12 +2050,18 @@ function renderItemsList() {
   $("#item-reorder-banner").classList.toggle("hidden", !state.itemReorderMode);
   $("#btn-reset-filter").classList.toggle("hidden", state.statusFilter === "all" && !state.searchQuery);
 
+  const filterBtn = $("#btn-filter-menu");
+  if (filterBtn) {
+    filterBtn.classList.toggle("has-filter", state.statusFilter !== "all");
+    filterBtn.classList.toggle("is-urgent", state.statusFilter === "urgent");
+  }
+
   if (!list.length) {
     listEl.innerHTML = `
       <div class="empty-state">
-        <div style="font-size:30px;margin-bottom:6px">📦</div>
+        <div class="big-ico">📦</div>
         <div style="font-weight:800">Brak rzeczy w tym widoku</div>
-        <div style="font-size:12.5px;opacity:0.8">Dodaj serię zdjęć, zeskanuj fakturę albo zmień filtr.</div>
+        <div style="font-size:12.5px;opacity:0.82">Dodaj serię zdjęć, zeskanuj fakturę albo zmień filtr.</div>
       </div>
     `;
     return;
@@ -1809,33 +2071,34 @@ function renderItemsList() {
     const checked = state.selectedIds.has(it.id);
     const lineVal = (Number(it.price) || 0) * (Number(it.quantity) || 1);
     const metaParts = [
+      it.category || "",
       it.size ? `Rozm. ${it.size}` : "",
       it.color || "",
       Number(it.quantity) > 1 ? `×${it.quantity}` : ""
     ].filter(Boolean);
 
     return `
-      <div class="card item-card ${checked ? "selected" : ""}" data-item-id="${it.id}">
+      <div class="card item-card ${checked ? "selected-item" : ""}" data-item-id="${it.id}">
         ${state.selectMode ? `<input type="checkbox" class="item-check" data-check-item="${it.id}" ${checked ? "checked" : ""} />` : ""}
         <div class="item-thumb" data-open-item="${it.id}">
-          ${it.image_url ? `<img src="${esc(it.image_url)}" alt="" loading="lazy" />` : `<span style="font-size:22px">👕</span>`}
+          ${it.image_url ? `<img src="${esc(it.image_url)}" alt="" loading="lazy" />` : `<span>👕</span>`}
         </div>
         <div class="item-body" data-open-item="${it.id}">
-          <div class="item-title">${esc(it.name)}</div>
-          <div class="item-meta">
+          <div class="item-top">
+            <div class="item-name">${esc(it.name)}</div>
+            ${canSeeFinance() ? `<div class="item-price">${fmtMoney(lineVal)}</div>` : ""}
+          </div>
+          ${metaParts.length ? `<div class="item-meta">${esc(metaParts.join(" • "))}</div>` : ""}
+          <div class="item-badges">
             <span class="badge st-${esc(it.status || "kupione")}">${esc(statusLabel(it.status))}</span>
             ${deadlineBadgeHTML(it)}
-            ${metaParts.length ? `<span>${esc(metaParts.join(" • "))}</span>` : ""}
-          </div>
-          <div class="item-foot">
-            ${canSeeFinance() ? `<strong>${fmtMoney(lineVal)}</strong>` : `<span style="font-size:11.5px;opacity:0.7">${esc(it.category || "")}</span>`}
-            ${it.receipt_id ? `<span style="font-size:11.5px;opacity:0.8">🧾 Faktura</span>` : ""}
+            ${it.receipt_id ? `<span class="badge dl-ok">🧾 Faktura</span>` : ""}
           </div>
         </div>
         ${state.itemReorderMode ? `
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <button type="button" class="icon-btn" data-move-item="${it.id}" data-dir="-1">↑</button>
-            <button type="button" class="icon-btn" data-move-item="${it.id}" data-dir="1">↓</button>
+          <div class="item-reorder-col">
+            <button type="button" class="item-reorder-btn" data-move-item="${it.id}" data-dir="-1">↑</button>
+            <button type="button" class="item-reorder-btn" data-move-item="${it.id}" data-dir="1">↓</button>
           </div>
         ` : ""}
       </div>
@@ -1868,7 +2131,7 @@ function openItemDetail(itemId) {
   }
 
   $$("#detail-status-chips .status-chip").forEach((ch) => {
-    ch.classList.toggle("active", ch.getAttribute("data-st") === it.status);
+    ch.classList.toggle("selected", ch.getAttribute("data-st") === it.status);
   });
 
   const folder = getFolderById(it.folder_id);
@@ -1885,11 +2148,11 @@ function openItemDetail(itemId) {
   ];
 
   $("#detail-kv-grid").innerHTML = kvs.map(([k, v]) => `
-    <div class="detail-kv"><div class="kv-k">${esc(k)}</div><div class="kv-v">${esc(v)}</div></div>
+    <div class="detail-kv"><div class="detail-kv-l">${esc(k)}</div><div class="detail-kv-v">${esc(v)}</div></div>
   `).join("");
 
   const tags = Array.isArray(it.tags) ? it.tags : (it.tags ? String(it.tags).split(",") : []);
-  $("#detail-tags-wrap").innerHTML = tags.filter(Boolean).map((tg) => `<span class="badge" style="margin:2px">#${esc(String(tg).trim())}</span>`).join("");
+  $("#detail-tags-wrap").innerHTML = tags.filter(Boolean).map((tg) => `<span class="badge dl-ok" style="margin:2px">#${esc(String(tg).trim())}</span>`).join("");
 
   const noteText = [it.notes, it.ai_description].filter(Boolean).join("\n");
   if (noteText) {
@@ -1948,7 +2211,7 @@ function openItemModal(itemId = null, prefill = {}) {
 
   const st = it?.status || "kupione";
   $("#item-status").value = st;
-  $$("#item-status-chips .status-chip").forEach((c) => c.classList.toggle("active", c.getAttribute("data-st") === st));
+  $$("#item-status-chips .status-chip").forEach((c) => c.classList.toggle("selected", c.getAttribute("data-st") === st));
 
   populateFolderSelect($("#item-folder-select"), it ? it.folder_id : state.activeFolderId);
   populateReceiptSelect($("#item-receipt-select"), it?.receipt_id || "");
@@ -2020,7 +2283,7 @@ async function deleteItemById(id) {
   await loadProjectData();
 }
 
-// ===== BULK ACTIONS (PRZENIEŚ / KOPIUJ / STATUS / WYŚLIJ / USUŃ) =====
+// ===== BULK ACTIONS =====
 function updateBulkBar() {
   const bar = $("#bulk-bar");
   if (!bar) return;
@@ -2032,8 +2295,8 @@ function openFolderPickerModal(title, onPick) {
   $("#bulk-modal-title").textContent = title;
   const body = $("#bulk-modal-body");
   body.innerHTML = [
-    `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;text-align:left" data-pick-f="">📥 Bez folderu</button>`,
-    ...state.folders.map((f) => `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;text-align:left" data-pick-f="${f.id}">${esc((f.icon || "📁") + " " + f.name)}</button>`)
+    `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;justify-content:flex-start" data-pick-f="">📥 Bez folderu</button>`,
+    ...state.folders.map((f) => `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;justify-content:flex-start" data-pick-f="${f.id}">${esc((f.icon || "📁") + " " + f.name)}</button>`)
   ].join("");
   body.querySelectorAll("[data-pick-f]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -2089,7 +2352,7 @@ async function copyItemsToFolder(ids, targetFolderId) {
   }
 }
 
-// ===== FAKTURY / RACHUNKI (SKAN AI + RĘCZNE POZYCJE + ROZLICZENIA) =====
+// ===== FAKTURY / RACHUNKI (SKAN AI + RĘCZNE POZYCJE) =====
 function renderReceiptsList() {
   const listEl = $("#receipts-list");
   if (!listEl) return;
@@ -2097,9 +2360,9 @@ function renderReceiptsList() {
   if (!state.receipts.length) {
     listEl.innerHTML = `
       <div class="empty-state">
-        <div style="font-size:34px;margin-bottom:6px">🧾</div>
+        <div class="big-ico">🧾</div>
         <div style="font-weight:800;margin-bottom:4px">${esc(window.t("inv_empty_t", "Brak faktur i rachunków"))}</div>
-        <div style="font-size:12.5px;color:var(--text-secondary)">${esc(window.t("inv_empty_d", "Dodaj pierwszą fakturę AI albo wpisz ją ręcznie."))}</div>
+        <div style="font-size:12.5px">${esc(window.t("inv_empty_d", "Dodaj pierwszą fakturę AI albo wpisz ją ręcznie."))}</div>
       </div>
     `;
     return;
@@ -2122,9 +2385,9 @@ function renderReceiptsList() {
               ${esc(typeLabel)}${r.document_number ? " • " + esc(r.document_number) : ""} • ${esc(r.purchase_date || "")}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;font-size:11.5px">
-              <span class="badge">${payMethodLabel(r.payment_method)}</span>
-              ${folder ? `<span class="badge">${esc((folder.icon || "📁") + " " + folder.name)}</span>` : ""}
-              <span class="badge">📦 ${linkedCount} poz.</span>
+              <span class="badge dl-ok">${payMethodLabel(r.payment_method)}</span>
+              ${folder ? `<span class="badge dl-ok">${esc((folder.icon || "📁") + " " + folder.name)}</span>` : ""}
+              <span class="badge dl-ok">📦 ${linkedCount} poz.</span>
               ${r.return_deadline ? `<span class="badge dl-ok">Zwrot: ${esc(r.return_deadline)}</span>` : ""}
             </div>
             ${r.notes ? `<div style="font-size:12px;opacity:0.82;margin-top:5px">${esc(r.notes)}</div>` : ""}
@@ -2148,7 +2411,7 @@ function renderScanRows() {
     return;
   }
   container.innerHTML = state.receiptScanRows.map((row, idx) => `
-    <div class="card" style="padding:8px;margin-bottom:7px" data-scan-idx="${idx}">
+    <div class="scan-item-row" data-scan-idx="${idx}">
       <div style="display:flex;gap:6px;margin-bottom:6px">
         <input class="form-input scan-r-name" data-idx="${idx}" value="${esc(row.name || "")}" placeholder="Nazwa pozycji *" style="flex:1;height:36px;font-size:13px" />
         <button type="button" class="btn-danger btn-sm" data-rem-scan="${idx}">✕</button>
@@ -2287,7 +2550,6 @@ async function handleSaveReceipt(e) {
     recId = data.id;
   }
 
-  // Zapisz pozycje (ze skanu AI lub dopisane ręcznie)
   const validRows = state.receiptScanRows.filter((r) => (r.name || "").trim());
   if (validRows.length && recId) {
     const itemRows = validRows.map((r, i) => ({
@@ -2454,13 +2716,15 @@ function renderBatchList() {
     return;
   }
   list.innerHTML = state.batchItems.map((b, i) => `
-    <div class="card" style="display:flex;gap:8px;align-items:center;padding:8px;margin-bottom:7px">
-      <img src="${b.photo.dataUrl}" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex-shrink:0" />
-      <div style="flex:1;min-width:0">
-        <input class="form-input batch-item-name" data-bidx="${i}" value="${esc(b.name)}" style="height:34px;font-size:13px;margin-bottom:4px" />
-        <input class="form-input batch-item-note" data-bidx="${i}" value="${esc(b.notes || "")}" placeholder="Uwagi / kolor / rozmiar" style="height:30px;font-size:11.5px" />
+    <div class="batch-photo-row">
+      <div class="batch-photo-top" style="margin-bottom:0">
+        <img class="batch-thumb" src="${b.photo.dataUrl}" alt="" />
+        <div style="flex:1;min-width:0">
+          <input class="form-input batch-item-name" data-bidx="${i}" value="${esc(b.name)}" style="height:34px;font-size:13px;margin-bottom:5px" />
+          <input class="form-input batch-item-note" data-bidx="${i}" value="${esc(b.notes || "")}" placeholder="Uwagi / kolor / rozmiar" style="height:30px;font-size:11.5px" />
+        </div>
+        <button type="button" class="btn-danger btn-sm" data-del-batch="${i}">✕</button>
       </div>
-      <button type="button" class="btn-danger btn-sm" data-del-batch="${i}">✕</button>
     </div>
   `).join("");
 }
@@ -2585,12 +2849,18 @@ async function runVisualFind(file) {
         if (!it) return "";
         const f = getFolderById(it.folder_id);
         return `
-          <div class="card item-card" data-open-item="${it.id}">
-            <div class="item-thumb">${it.image_url ? `<img src="${esc(it.image_url)}" />` : "👕"}</div>
+          <div class="match-card item-card" data-open-item="${it.id}">
+            <div class="item-thumb">${it.image_url ? `<img src="${esc(it.image_url)}" alt="" />` : "👕"}</div>
             <div class="item-body">
-              <div class="item-title">${esc(it.name)} <span class="badge dl-ok">${Number(m.confidence) || 0}%</span></div>
-              <div style="font-size:12px;color:var(--text-secondary)">${esc(m.reason || "")}</div>
-              <div style="font-size:11.5px;margin-top:4px">${f ? esc((f.icon || "📁") + " " + f.name) : "Bez folderu"} ${it.receipt_id ? "• 🧾 Ma fakturę" : ""}</div>
+              <div class="item-top">
+                <div class="item-name">${esc(it.name)}</div>
+                <span class="confidence-pill">${Number(m.confidence) || 0}%</span>
+              </div>
+              <div class="item-meta" style="white-space:normal">${esc(m.reason || "")}</div>
+              <div class="item-badges">
+                <span class="badge dl-ok">${f ? esc((f.icon || "📁") + " " + f.name) : "Bez folderu"}</span>
+                ${it.receipt_id ? `<span class="badge st-kupione">🧾 Faktura</span>` : ""}
+              </div>
             </div>
           </div>
         `;
@@ -2644,10 +2914,10 @@ function lookupByEan(code) {
     switchView("find");
     $("#find-results").innerHTML = found.map((it) => `
       <div class="card item-card" data-open-item="${it.id}">
-        <div class="item-thumb">${it.image_url ? `<img src="${esc(it.image_url)}" />` : "🏷️"}</div>
+        <div class="item-thumb">${it.image_url ? `<img src="${esc(it.image_url)}" alt="" />` : "🏷️"}</div>
         <div class="item-body">
-          <div class="item-title">${esc(it.name)}</div>
-          <div style="font-size:12px">EAN: ${esc(it.ean)}</div>
+          <div class="item-name">${esc(it.name)}</div>
+          <div class="item-meta">EAN: ${esc(it.ean)}</div>
         </div>
       </div>
     `).join("");
@@ -2671,8 +2941,7 @@ function openCsvExportModal() {
 }
 
 function csvCell(v) {
-  const s = String(v ?? "").replace(/"/g, '""');
-  return `"${s}"`;
+  return `"${String(v ?? "").replace(/"/g, '""')}"`;
 }
 
 function buildCustomCsvString(selectedKeys, incAdvances = true, incCalendar = true) {
@@ -2714,16 +2983,32 @@ function buildCustomCsvString(selectedKeys, incAdvances = true, incCalendar = tr
   if (incAdvances && canSeeFinance()) {
     const f = computeProjectFinances();
     lines.push("");
-    lines.push(csvCell("=== ROZLICZENIE ZALICZEK I SALDO ==="));
-    lines.push([csvCell("Suma zaliczek"), csvCell(f.totalIn.toFixed(2).replace(".", ","))].join(";"));
-    lines.push([csvCell("Faktury / Wydatki"), csvCell(f.totalOut.toFixed(2).replace(".", ","))].join(";"));
-    lines.push([csvCell("Do zwrotu"), csvCell(f.toReturn.toFixed(2).replace(".", ","))].join(";"));
-    lines.push([csvCell("Zwrócone"), csvCell(f.returned.toFixed(2).replace(".", ","))].join(";"));
+    lines.push(csvCell("=== CENTRUM ROZLICZEŃ PROJEKTU ==="));
+    lines.push([csvCell("Budżet bazowy"), csvCell(f.baseBudget.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Suma zaliczek"), csvCell(f.advancesSum.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Faktury / Zakupy"), csvCell(f.purchaseSpend.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Inne koszty pozafakturowe"), csvCell(f.extraExpensesSum.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Kaucje zamrożone"), csvCell(f.activeDepositsSum.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Kaucje zwrócone"), csvCell(f.returnedDepositsSum.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Zwroty kasy do produkcji"), csvCell(f.refundsToProdSum.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Dniówki (kalendarz)"), csvCell(f.calendarTotal.toFixed(2).replace(".", ","))].join(";"));
+    lines.push([csvCell("Wydatki razem"), csvCell(f.totalOut.toFixed(2).replace(".", ","))].join(";"));
     lines.push([csvCell(f.balance >= 0 ? "Saldo do wydania / oddania" : "Dopłata"), csvCell(Math.abs(f.balance).toFixed(2).replace(".", ","))].join(";"));
+
     if (state.advances.length) {
-      lines.push([csvCell("Data"), csvCell("Kwota"), csvCell("Forma"), csvCell("Opis")].join(";"));
+      lines.push([csvCell("Data"), csvCell("Typ"), csvCell("Kategoria"), csvCell("Kwota"), csvCell("Forma"), csvCell("Osoba / Firma"), csvCell("Status kaucji"), csvCell("Opis")].join(";"));
       for (const a of state.advances) {
-        lines.push([csvCell(a.advance_date), csvCell(Number(a.amount).toFixed(2).replace(".", ",")), csvCell(a.payment_method), csvCell(a.description || "")].join(";"));
+        const m = ENTRY_TYPE_META[a.entry_type || "advance"] || ENTRY_TYPE_META.advance;
+        lines.push([
+          csvCell(a.advance_date),
+          csvCell(m.label),
+          csvCell(a.category || ""),
+          csvCell(Number(a.amount || 0).toFixed(2).replace(".", ",")),
+          csvCell(a.payment_method || ""),
+          csvCell(a.person_name || ""),
+          csvCell(a.entry_type === "deposit" ? (a.is_returned ? "Zwrócona" : "Zamrożona") : ""),
+          csvCell(a.description || "")
+        ].join(";"));
       }
     }
   }
@@ -2788,8 +3073,7 @@ async function runZipExport() {
 
   try {
     const zip = new window.JSZip();
-    const csv = buildCustomCsvString(CSV_COLUMNS.map((c) => c.key), true, true);
-    zip.file("rozliczenie_excel.csv", csv);
+    zip.file("rozliczenie_excel.csv", buildCustomCsvString(CSV_COLUMNS.map((c) => c.key), true, true));
     zip.file("backup.json", JSON.stringify({
       project: proj,
       folders: state.folders,
@@ -2810,15 +3094,13 @@ async function runZipExport() {
       fill.style.width = `${Math.round(((i + 1) / Math.max(1, assets.length)) * 100)}%`;
       try {
         const res = await fetch(assets[i].url);
-        const blob = await res.blob();
-        zip.file(assets[i].path, blob);
+        zip.file(assets[i].path, await res.blob());
       } catch {}
     }
 
     txt.textContent = "Generuję archiwum ZIP…";
     const out = await zip.generateAsync({ type: "blob" });
-    const safeName = proj.name.replace(/[^a-z0-9_-]+/gi, "_");
-    downloadBlob(out, `ZWROTY_${safeName}_${todayISO()}.zip`);
+    downloadBlob(out, `ZWROTY_${proj.name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayISO()}.zip`);
     showToast("Pobrano pełną paczkę ZIP!");
   } catch (err) {
     showToast("Błąd ZIP: " + err.message);
@@ -2841,8 +3123,7 @@ function exportProjectJson() {
     calWorkers: state.calWorkers,
     workLogs: state.workLogs
   };
-  const safeName = proj.name.replace(/[^a-z0-9_-]+/gi, "_");
-  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `ZWROTY_${safeName}_${todayISO()}.json`);
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `ZWROTY_${proj.name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayISO()}.json`);
   showToast("Zapisano kopię JSON.");
 }
 
@@ -2937,8 +3218,7 @@ function renderQR(containerEl, text) {
 }
 
 function openShareModal(title, payloadObj) {
-  const jsonStr = JSON.stringify(payloadObj);
-  const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
   const url = `${location.origin}${location.pathname}#share=${encoded}`;
   state.currentShareUrl = url;
   $("#share-modal-title").textContent = title;
@@ -2949,9 +3229,7 @@ function openShareModal(title, payloadObj) {
 function checkSharedHash() {
   if (!location.hash.startsWith("#share=")) return;
   try {
-    const encoded = location.hash.slice(7);
-    const jsonStr = decodeURIComponent(escape(atob(encoded)));
-    const payload = JSON.parse(jsonStr);
+    const payload = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
     state.pendingShareData = payload;
     $("#receive-share-summary").innerHTML = `
       <b>Pakiet:</b> ${esc(payload.project?.name || "Udostępnione rzeczy")}<br/>
@@ -2962,7 +3240,7 @@ function checkSharedHash() {
   } catch {}
 }
 
-// ===== STATYSTYKI ADMINA (WYŁĄCZNIE DLA wwaszop@gmail.com) =====
+// ===== STATYSTYKI ADMINA =====
 async function openAdminStatsModal() {
   if (!state.isAdmin) return;
   openModal("modal-admin-stats");
@@ -2998,7 +3276,7 @@ async function loadAdminStats() {
     <div class="admin-user-card">
       <div style="display:flex;justify-content:space-between;gap:6px">
         <strong>${esc(u.name || "—")}</strong>
-        <span class="badge">✨ AI: ${u.ai_scans || 0}</span>
+        <span class="badge dl-ok">✨ AI: ${u.ai_scans || 0}</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-secondary)">${esc(u.email || "")}</div>
       <div style="font-size:11px;opacity:0.78;margin-top:3px">
@@ -3020,15 +3298,14 @@ async function loadAdminStats() {
   body.innerHTML = html;
 }
 
-// ===== EKRAN POWITALNY PWA (iOS / ANDROID + "NIE POKAZUJ WIĘCEJ") =====
+// ===== EKRAN POWITALNY PWA =====
 function openAppQrModal() {
   const url = `${location.origin}${location.pathname}`;
   $("#app-qr-url-label").textContent = url;
   renderQR($("#app-qr-container"), url);
   $("#chk-install-dont-show").checked = localStorage.getItem(INSTALL_HIDE_KEY) === "1";
   $("#btn-pwa-install").classList.toggle("hidden", !state.deferredInstallPrompt);
-  const isAndroid = /android/i.test(navigator.userAgent);
-  setInstallTab(isAndroid ? "android" : "ios");
+  setInstallTab(/android/i.test(navigator.userAgent) ? "android" : "ios");
   openModal("modal-app-qr");
 }
 
@@ -3044,7 +3321,7 @@ function maybeShowWelcomeInstall() {
   setTimeout(() => openAppQrModal(), 500);
 }
 
-// ===== NAWIGACJA WIDOKÓW =====
+// ===== NAWIGACJA I TŁUMACZENIE ETYKIETY MOTYWÓW =====
 function switchView(viewName) {
   state.activeView = viewName;
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
@@ -3052,9 +3329,21 @@ function switchView(viewName) {
   if (viewName === "receipts") renderReceiptsList();
 }
 
+function updateMenuThemesLabel() {
+  const el = $("#menu-themes-label");
+  if (!el) return;
+  const lang = window.I18N ? window.I18N.getLang() : "pl";
+  const labels = {
+    pl: "Motywy i wygląd",
+    uk: "Теми та вигляд",
+    en: "Themes & Appearance",
+    de: "Designs & Aussehen"
+  };
+  el.textContent = labels[lang] || labels.pl;
+}
+
 // ===== PODPIĘCIE WSZYSTKICH ZDARZEŃ =====
 function bindEvents() {
-  // Języki (PL / UK / EN / DE)
   document.addEventListener("click", (e) => {
     const langBtn = e.target.closest("[data-lang-btn]");
     if (langBtn && window.I18N) {
@@ -3062,7 +3351,6 @@ function bindEvents() {
       return;
     }
 
-    // Zamykanie modali przez X lub klik w tło
     const closeBtn = e.target.closest("[data-close]");
     if (closeBtn) {
       closeModal(closeBtn.getAttribute("data-close"));
@@ -3073,7 +3361,7 @@ function bindEvents() {
       return;
     }
 
-    // Dropdown menu
+    // Dropdown menu (z pełnym podbiciem .has-open-menu dla iOS i Androida)
     const trigger = e.target.closest(".menu-trigger");
     if (trigger) {
       e.stopPropagation();
@@ -3082,8 +3370,7 @@ function bindEvents() {
       const wasOpen = menu?.classList.contains("open");
       closeAllMenus();
       if (menu && !wasOpen) {
-        menu.classList.add("open");
-        trigger.setAttribute("aria-expanded", "true");
+        openMenuElement(menu, trigger);
       }
       return;
     }
@@ -3099,7 +3386,7 @@ function bindEvents() {
       return;
     }
 
-    // Kafelki: kolejność lub otwieranie
+    // Kafelki
     const mvFolder = e.target.closest("[data-move-folder]");
     if (mvFolder) {
       e.stopPropagation();
@@ -3112,7 +3399,7 @@ function bindEvents() {
       return;
     }
 
-    // Rzeczy: przesuwanie / zaznaczanie / szczegóły
+    // Rzeczy
     const mvItem = e.target.closest("[data-move-item]");
     if (mvItem) {
       e.stopPropagation();
@@ -3141,10 +3428,26 @@ function bindEvents() {
       return;
     }
 
-    // Zaliczki
+    // Centrum rozliczeń: zakładki, edycja, zwrot kaucji, podgląd, usuwanie
+    const advFilterBtn = e.target.closest("[data-adv-filter]");
+    if (advFilterBtn) {
+      state.advFilter = advFilterBtn.getAttribute("data-adv-filter") || "all";
+      renderFinancePanel();
+      return;
+    }
+    const editAdv = e.target.closest("[data-edit-adv]");
+    if (editAdv) {
+      openAdvanceModal(editAdv.getAttribute("data-edit-adv"));
+      return;
+    }
+    const toggleRet = e.target.closest("[data-toggle-ret]");
+    if (toggleRet) {
+      toggleDepositReturned(toggleRet.getAttribute("data-toggle-ret"));
+      return;
+    }
     const viewAdv = e.target.closest("[data-view-adv-img]");
     if (viewAdv) {
-      openImageViewer(viewAdv.getAttribute("data-view-adv-img"), "Potwierdzenie zaliczki");
+      openImageViewer(viewAdv.getAttribute("data-view-adv-img"), "Potwierdzenie operacji");
       return;
     }
     const delAdv = e.target.closest("[data-del-adv]");
@@ -3174,7 +3477,6 @@ function bindEvents() {
       return;
     }
 
-    // Pozycje na fakturze: usuwanie wiersza
     const remScan = e.target.closest("[data-rem-scan]");
     if (remScan) {
       state.receiptScanRows.splice(Number(remScan.getAttribute("data-rem-scan")), 1);
@@ -3183,7 +3485,7 @@ function bindEvents() {
       return;
     }
 
-    // Ekipa projektu: usuwanie
+    // Ekipa projektu
     const delMem = e.target.closest("[data-del-member]");
     if (delMem) {
       if (confirm("Usunąć tę osobę z projektu?")) {
@@ -3192,7 +3494,7 @@ function bindEvents() {
       return;
     }
 
-    // Kalendarz: klik dnia / edycja osoby / dodawanie lub edycja wpisu
+    // Kalendarz
     const calDay = e.target.closest("[data-cal-date]");
     if (calDay) {
       const iso = calDay.getAttribute("data-cal-date");
@@ -3216,7 +3518,7 @@ function bindEvents() {
       return;
     }
 
-    // Burst / Batch usuwanie miniatury
+    // Burst & Batch
     const delBurst = e.target.closest("[data-del-burst]");
     if (delBurst) {
       state.burstPhotos.splice(Number(delBurst.getAttribute("data-del-burst")), 1);
@@ -3231,7 +3533,6 @@ function bindEvents() {
     }
   });
 
-  // Zmiana inputów w pozycjach faktury i batchu
   document.addEventListener("input", (e) => {
     if (e.target.classList.contains("scan-r-name")) {
       state.receiptScanRows[Number(e.target.dataset.idx)].name = e.target.value;
@@ -3250,7 +3551,6 @@ function bindEvents() {
     }
   });
 
-  // Zmiana roli w ekipie projektu
   document.addEventListener("change", async (e) => {
     const roleSel = e.target.closest("[data-member-role-id]");
     if (roleSel) {
@@ -3261,8 +3561,8 @@ function bindEvents() {
     }
   });
 
-  // Odświeżenie tekstów po zmianie języka
   window.addEventListener("fb:langchange", () => {
+    updateMenuThemesLabel();
     updatePinMenuUI();
     renderAllProjectViews();
     setAuthMode(state.authMode);
@@ -3290,7 +3590,7 @@ function bindEvents() {
     openModal("modal-pin");
   });
 
-  // Projekt + panel zaliczek pod strzałką ▾
+  // Projekt + Centrum rozliczeń
   $("#project-select").addEventListener("change", (e) => switchProject(e.target.value));
   $("#btn-new-project").addEventListener("click", () => openProjectModal(false));
   $("#btn-edit-project").addEventListener("click", () => openProjectModal(true));
@@ -3320,15 +3620,33 @@ function bindEvents() {
     const isHidden = $("#project-finance-drawer").classList.contains("hidden");
     setFinanceDrawerOpen(isHidden, true);
   });
-  $("#btn-add-advance").addEventListener("click", () => openAdvanceModal());
+  $("#btn-quick-edit-budget").addEventListener("click", quickEditProjectBudget);
+  $("#fin-include-calendar").addEventListener("change", (e) => {
+    state.includeCalendarInFinance = e.target.checked;
+    localStorage.setItem(FINANCE_CAL_KEY, e.target.checked ? "1" : "0");
+    renderFinancePanel();
+  });
+  $("#btn-add-advance").addEventListener("click", () => openAdvanceModal(null, "advance"));
+  $("#btn-add-expense").addEventListener("click", () => openAdvanceModal(null, "expense"));
+  $("#btn-add-deposit").addEventListener("click", () => openAdvanceModal(null, "deposit"));
+  $("#adv-entry-type").addEventListener("change", syncAdvanceTypeFields);
   $("#form-advance").addEventListener("submit", handleSaveAdvance);
+  $("#btn-delete-advance").addEventListener("click", () => deleteAdvance($("#adv-id").value));
   $("#btn-adv-pick-photo").addEventListener("click", () => $("#input-advance-photo").click());
+  $("#btn-adv-clear-photo").addEventListener("click", () => {
+    state.advancePhotoData = null;
+    state.advancePhotoCleared = true;
+    $("#adv-preview-wrap").classList.add("hidden");
+    $("#btn-adv-clear-photo").classList.add("hidden");
+  });
   $("#input-advance-photo").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     state.advancePhotoData = await compressImageFile(file, 1280, 0.78);
+    state.advancePhotoCleared = false;
     $("#adv-preview-img").src = state.advancePhotoData.dataUrl;
     $("#adv-preview-wrap").classList.remove("hidden");
+    $("#btn-adv-clear-photo").classList.remove("hidden");
     e.target.value = "";
   });
   $("#btn-copy-finance-report").addEventListener("click", copyFinanceReport);
@@ -3349,7 +3667,7 @@ function bindEvents() {
     });
   });
 
-  // Kalendarz nawigacja i formularze
+  // Kalendarz
   $("#btn-cal-prev").addEventListener("click", () => {
     state.calMonth--;
     if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
@@ -3468,7 +3786,7 @@ function bindEvents() {
     ensurePinThen(() => $("#input-receipt-photo").click());
   });
 
-  // Szukanie i filtry wewnątrz kafelka
+  // Szukanie i filtry
   $("#search-input").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
     renderItemsList();
@@ -3493,7 +3811,7 @@ function bindEvents() {
     renderItemsList();
   });
 
-  // Menu listy rzeczy i Bulk bar
+  // Bulk bar i menu listy rzeczy
   $("#btn-toggle-select").addEventListener("click", () => {
     closeAllMenus();
     state.selectMode = !state.selectMode;
@@ -3599,7 +3917,7 @@ function bindEvents() {
       const st = ch.getAttribute("data-st");
       if (!state.detailItemId) return;
       await sb.from("items").update({ status: st }).eq("id", state.detailItemId);
-      $$("#detail-status-chips .status-chip").forEach((c) => c.classList.toggle("active", c === ch));
+      $$("#detail-status-chips .status-chip").forEach((c) => c.classList.toggle("selected", c === ch));
       showToast("Zmieniono status.");
       await loadProjectData();
     });
@@ -3641,7 +3959,7 @@ function bindEvents() {
   $$("#item-status-chips .status-chip").forEach((c) => {
     c.addEventListener("click", () => {
       $("#item-status").value = c.getAttribute("data-st");
-      $$("#item-status-chips .status-chip").forEach((x) => x.classList.toggle("active", x === c));
+      $$("#item-status-chips .status-chip").forEach((x) => x.classList.toggle("selected", x === c));
     });
   });
   $("#form-item").addEventListener("submit", handleSaveItem);
@@ -3703,7 +4021,7 @@ function bindEvents() {
     $("#bulk-modal-title").textContent = "Podepnij istniejącą fakturę";
     const body = $("#bulk-modal-body");
     body.innerHTML = state.receipts.length
-      ? state.receipts.map((r) => `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;text-align:left" data-attach-rec="${r.id}">🧾 ${esc(r.store_name || "Faktura")} (${esc(r.purchase_date || "")})</button>`).join("")
+      ? state.receipts.map((r) => `<button type="button" class="btn-secondary" style="width:100%;margin-bottom:7px;justify-content:flex-start" data-attach-rec="${r.id}">🧾 ${esc(r.store_name || "Faktura")} (${esc(r.purchase_date || "")})</button>`).join("")
       : `<div class="empty-state">Brak faktur w projekcie.</div>`;
     body.querySelectorAll("[data-attach-rec]").forEach((b) => {
       b.addEventListener("click", async () => {
@@ -3745,8 +4063,7 @@ function bindEvents() {
   $("#input-burst-fallback").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const comp = await compressImageFile(file, 1280, 0.78);
-    state.burstPhotos.push(comp);
+    state.burstPhotos.push(await compressImageFile(file, 1280, 0.78));
     renderBurstThumbs();
     e.target.value = "";
   });
@@ -3761,9 +4078,7 @@ function bindEvents() {
     if (!files.length) return;
     showToast(`Wczytuję ${files.length} zdjęć…`);
     const compressed = [];
-    for (const f of files) {
-      compressed.push(await compressImageFile(f, 1280, 0.78));
-    }
+    for (const f of files) compressed.push(await compressImageFile(f, 1280, 0.78));
     openBatchModal(compressed);
   });
   $("#btn-batch-open-burst").addEventListener("click", () => { closeModal("modal-batch"); openBurstCamera(); });
@@ -3807,8 +4122,7 @@ function bindEvents() {
     e.target.value = "";
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      await importSharedPayload(data, false);
+      await importSharedPayload(JSON.parse(await file.text()), false);
       closeModal("modal-export");
       showToast("Zaimportowano kopię JSON!");
     } catch (err) {
@@ -3932,6 +4246,7 @@ async function init() {
   loadSettings();
   applyTheme();
   if (window.I18N) window.I18N.applyI18n();
+  updateMenuThemesLabel();
   initFinanceDrawerState();
   updatePinMenuUI();
   bindEvents();

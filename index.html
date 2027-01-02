@@ -13,12 +13,53 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="stylesheet" href="/styles.css" />
   <style id="v2-extra-styles">
-    /* ===== ROLE & ADMIN VISIBILITY ===== */
+    /* ===== WIDOCZNOŚĆ RÓL I ADMINA ===== */
     body.no-finance .finance-only { display: none !important; }
     body.read-only .write-only { display: none !important; }
     body:not(.is-admin) .admin-only { display: none !important; }
 
-    /* ===== PRZEŁĄCZNIK JĘZYKÓW (PL / UK / EN / DE) ===== */
+    /* ===== WYCENTROWANY DOLNY PASEK I BULK BAR ===== */
+    .bottom-dock {
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      width: calc(100% - 24px) !important;
+      max-width: 440px !important;
+      background: var(--glass-surface) !important;
+      backdrop-filter: blur(26px) saturate(175%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(175%) !important;
+    }
+    .bulk-bar {
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      width: calc(100% - 24px) !important;
+      max-width: 480px !important;
+    }
+
+    /* ===== POPRAWKA Z-INDEX DLA WSZYSTKICH MENU ⋮ ===== */
+    .top-header { z-index: 60 !important; }
+    #project-panel { z-index: 40 !important; }
+    .calendar-panel { position: relative; z-index: 30; }
+    #active-folder-banner { z-index: 25 !important; }
+    .segment-folders { z-index: 20 !important; }
+    .segment-items { z-index: 15 !important; }
+
+    .top-header.has-open-menu,
+    #project-panel.has-open-menu,
+    #active-folder-banner.has-open-menu,
+    .dashboard-segment.has-open-menu,
+    .top-header:has(.dropdown-menu.open),
+    #project-panel:has(.dropdown-menu.open),
+    #active-folder-banner:has(.dropdown-menu.open),
+    .dashboard-segment:has(.dropdown-menu.open) {
+      z-index: 110 !important;
+    }
+    .dropdown-menu {
+      z-index: 115 !important;
+    }
+
+    /* ===== PRZEŁĄCZNIK JĘZYKÓW (PL / UA / EN / DE) ===== */
     .lang-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -26,8 +67,8 @@
       padding: 6px 8px;
     }
     .lang-flag-btn {
-      border: 1px solid rgba(128, 128, 128, 0.28);
-      background: rgba(128, 128, 128, 0.10);
+      border: 1px solid var(--glass-border);
+      background: rgba(128, 128, 128, 0.12);
       color: var(--text-primary);
       border-radius: 10px;
       padding: 6px 4px;
@@ -38,17 +79,14 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      transition: background 0.15s ease, transform 0.08s ease;
     }
     .lang-flag-btn:active { transform: scale(0.95); }
     .lang-flag-btn.active {
-      background: var(--accent, #007aff);
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text, #fff);
       border-color: transparent;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-    }
-    body[data-theme="luxury"] .lang-flag-btn.active {
-      color: #12100a;
     }
 
     /* ===== STATYSTYKI ADMINA ===== */
@@ -64,11 +102,7 @@
       background: rgba(128, 128, 128, 0.12);
       text-align: center;
     }
-    .admin-kpi-v {
-      font-size: 18px;
-      font-weight: 900;
-      line-height: 1.15;
-    }
+    .admin-kpi-v { font-size: 18px; font-weight: 900; line-height: 1.15; }
     .admin-kpi-l {
       font-size: 10px;
       font-weight: 800;
@@ -84,134 +118,36 @@
       font-size: 12.5px;
     }
 
-    /* ===== MOTYW LUXURY — GŁĘBOKIE SZKŁO I SZAMPAŃSKIE ZŁOTO ===== */
+    /* ===== 9. MOTYW: LUXURY (GŁĘBOKIE SZKŁO I SZAMPAŃSKIE ZŁOTO) ===== */
     body[data-theme="luxury"] {
       --bg-base: #06070b;
+      --bg-grad-1: rgba(212, 175, 55, 0.28);
+      --bg-grad-2: rgba(56, 108, 198, 0.28);
+      --bg-grad-3: rgba(180, 140, 82, 0.20);
+      --glass-surface: rgba(20, 24, 38, 0.46);
+      --glass-strong: rgba(14, 17, 28, 0.90);
+      --glass-border: rgba(255, 245, 218, 0.22);
       --text-primary: #f6f3eb;
       --text-secondary: rgba(236, 229, 214, 0.72);
       --accent: #d4af37;
       --accent-2: #f3d98b;
-      --success: #34d399;
-      --warning: #fbbf24;
-      --danger: #fb7185;
-      --surface: rgba(22, 25, 36, 0.42);
-      --surface-strong: rgba(18, 21, 32, 0.62);
-      --border: rgba(255, 245, 220, 0.16);
-      background: #06070b !important;
-      color: #f6f3eb !important;
-    }
-    body[data-theme="luxury"] .bg-stage {
-      background:
-        radial-gradient(120% 80% at 12% 8%, rgba(212, 175, 55, 0.28) 0%, rgba(212, 175, 55, 0) 54%),
-        radial-gradient(100% 75% at 88% 18%, rgba(56, 108, 198, 0.30) 0%, rgba(56, 108, 198, 0) 56%),
-        radial-gradient(110% 85% at 50% 96%, rgba(180, 140, 82, 0.22) 0%, rgba(6, 7, 11, 0) 60%),
-        linear-gradient(160deg, #05060a 0%, #0b0e18 48%, #070910 100%) !important;
-    }
-    body[data-theme="luxury"] .bg-sun,
-    body[data-theme="luxury"] .bg-palms,
-    body[data-theme="luxury"] .bg-grid,
-    body[data-theme="luxury"] .bg-scanlines {
-      display: none !important;
-    }
-    body[data-theme="luxury"] .bg-stage::before,
-    body[data-theme="luxury"] .bg-stage::after {
-      content: "";
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(78px);
-      pointer-events: none;
-      opacity: 0.55;
-      animation: luxuryFloat 16s ease-in-out infinite alternate;
-    }
-    body[data-theme="luxury"] .bg-stage::before {
-      width: 340px;
-      height: 340px;
-      top: -60px;
-      right: -70px;
-      background: radial-gradient(circle, rgba(243, 217, 139, 0.45), rgba(212, 175, 55, 0.04) 70%);
-    }
-    body[data-theme="luxury"] .bg-stage::after {
-      width: 380px;
-      height: 380px;
-      bottom: -90px;
-      left: -80px;
-      background: radial-gradient(circle, rgba(72, 118, 214, 0.44), rgba(15, 23, 42, 0.04) 70%);
-      animation-delay: -6s;
-    }
-    @keyframes luxuryFloat {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(26px, 28px, 0) scale(1.12); }
+      --accent-text: #12100a;
     }
     body[data-theme="luxury"] .top-header,
     body[data-theme="luxury"] .glass-panel,
     body[data-theme="luxury"] .dashboard-segment,
     body[data-theme="luxury"] .card,
-    body[data-theme="luxury"] .stat-card,
-    body[data-theme="luxury"] .bottom-dock,
-    body[data-theme="luxury"] .bulk-bar,
-    body[data-theme="luxury"] .sheet,
-    body[data-theme="luxury"] .dropdown-menu,
     body[data-theme="luxury"] .calendar-panel,
+    body[data-theme="luxury"] .sheet,
     body[data-theme="luxury"] .auth-card {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(20, 24, 38, 0.46) 48%, rgba(10, 12, 20, 0.64) 100%) !important;
       backdrop-filter: blur(26px) saturate(185%) !important;
       -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
-      border: 1px solid rgba(255, 245, 218, 0.2) !important;
       box-shadow:
         0 20px 50px rgba(0, 0, 0, 0.58),
-        0 2px 12px rgba(0, 0, 0, 0.35),
         inset 0 1px 0 rgba(255, 250, 235, 0.28),
-        inset 0 -1px 0 rgba(212, 175, 55, 0.10) !important;
-      color: #f6f3eb !important;
-    }
-    body[data-theme="luxury"] .brand-emblem,
-    body[data-theme="luxury"] .btn-primary,
-    body[data-theme="luxury"] .pill-tool-btn.primary {
-      background: linear-gradient(135deg, rgba(243, 217, 139, 0.92), rgba(193, 147, 44, 0.94)) !important;
-      color: #12100a !important;
-      border: 1px solid rgba(255, 248, 220, 0.65) !important;
-      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+        inset 0 -1px 0 rgba(212, 175, 55, 0.12) !important;
     }
     body[data-theme="luxury"] .brand-emblem svg { stroke: #12100a !important; }
-    body[data-theme="luxury"] .btn-secondary,
-    body[data-theme="luxury"] .pill-tool-btn,
-    body[data-theme="luxury"] .icon-btn,
-    body[data-theme="luxury"] .form-input,
-    body[data-theme="luxury"] .form-textarea,
-    body[data-theme="luxury"] .project-select,
-    body[data-theme="luxury"] .filter-dropdown-btn {
-      background: rgba(255, 255, 255, 0.08) !important;
-      backdrop-filter: blur(18px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-      border: 1px solid rgba(255, 245, 218, 0.2) !important;
-      color: #f6f3eb !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-    }
-    body[data-theme="luxury"] .tile {
-      backdrop-filter: blur(22px) saturate(175%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
-      border: 1px solid rgba(255, 245, 218, 0.28) !important;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
-    }
-    body[data-theme="luxury"] .nav-btn.active {
-      background: linear-gradient(135deg, rgba(243, 217, 139, 0.26), rgba(212, 175, 55, 0.14)) !important;
-      border: 1px solid rgba(243, 217, 139, 0.45) !important;
-      color: #f3d98b !important;
-    }
-    body[data-theme="luxury"] .dropdown-menu {
-      background: rgba(14, 17, 26, 0.94) !important;
-    }
-    body[data-theme="luxury"] .hero-btn {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(16, 20, 32, 0.58)) !important;
-      backdrop-filter: blur(22px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-      border: 1px solid rgba(255, 245, 218, 0.2) !important;
-      color: #f6f3eb !important;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-    }
-    body[data-theme="luxury"] .hero-btn.primary {
-      border-color: rgba(243, 217, 139, 0.48) !important;
-    }
 
     /* ===== EKRAN LOGOWANIA / REJESTRACJI ===== */
     .auth-overlay {
@@ -232,8 +168,8 @@
       max-width: 400px;
       border-radius: 26px;
       padding: 20px 18px;
-      background: var(--surface-strong, rgba(255, 255, 255, 0.92));
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.45));
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
       color: var(--text-primary);
     }
@@ -257,11 +193,10 @@
       cursor: pointer;
     }
     .auth-tab.active {
-      background: var(--accent, #007aff);
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text, #fff);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     }
-    body[data-theme="luxury"] .auth-tab.active { color: #12100a; }
     .auth-error {
       background: rgba(239, 68, 68, 0.16);
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -276,24 +211,19 @@
       padding: 8px 12px;
       font-size: 11.5px;
       color: var(--text-secondary);
-      border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.18));
+      border-bottom: 1px solid var(--glass-border);
       margin-bottom: 4px;
     }
-    .user-menu-header strong {
-      display: block;
-      font-size: 13px;
-      color: var(--text-primary);
-    }
+    .user-menu-header strong { display: block; font-size: 13px; color: var(--text-primary); }
 
     /* ===== IKONA KALENDARZA W GÓRNYM PASKU ===== */
     .cal-header-btn.active {
-      background: var(--accent, #007aff) !important;
-      color: #fff !important;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+      color: var(--accent-text, #fff) !important;
       border-color: transparent !important;
     }
-    body[data-theme="luxury"] .cal-header-btn.active { color: #12100a !important; }
 
-    /* ===== OKNO PROJEKTU: KOLOR NAZWY + ZDJĘCIE W TLE + WYSUWANY PANEL ===== */
+    /* ===== OKNO PROJEKTU: KOLOR NAZWY + ZDJĘCIE W TLE + CENTRUM ROZLICZEŃ ===== */
     #project-panel {
       position: relative;
       overflow: visible;
@@ -312,24 +242,25 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.42;
+      opacity: 0.44;
       transform: scale(1.02);
     }
     .panel-bg-tint {
       position: absolute;
       inset: 0;
       background: var(--active-project-bg, transparent);
-      opacity: 0.72;
+      opacity: 0.68;
       mix-blend-mode: multiply;
     }
-    #project-panel > *:not(.panel-bg-clip) {
-      position: relative;
-      z-index: 1;
-    }
+    /* Poprawna hierarchia warstw wewnątrz panelu projektu (menu ⋮ zawsze nad kwotami i zaliczkami) */
+    #project-panel > .project-row { position: relative; z-index: 15; }
+    #project-panel > .project-drawer-toggle { position: relative; z-index: 5; }
+    #project-panel > .project-finance-drawer { position: relative; z-index: 2; }
+
     #project-panel.has-project-color {
       background: var(--active-project-bg);
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26);
     }
     #project-panel.has-project-photo:not(.has-project-color) .panel-bg-tint {
       background: linear-gradient(160deg, rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.68));
@@ -338,13 +269,13 @@
     }
     #project-panel.has-project-color .project-select,
     #project-panel.has-project-photo .project-select {
-      background: linear-gradient(135deg, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.14)), var(--active-project-bg, rgba(15, 23, 42, 0.55)) !important;
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.14)), var(--active-project-bg, rgba(15, 23, 42, 0.55)) !important;
       color: #ffffff !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.46) !important;
       font-weight: 900;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     #project-panel.has-project-color .project-select option,
     #project-panel.has-project-photo .project-select option {
@@ -353,46 +284,44 @@
     }
     #project-panel.has-project-color .pill-tool-btn.primary,
     #project-panel.has-project-photo .pill-tool-btn.primary {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.90);
       color: #111827;
-      border-color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.95);
       font-weight: 800;
     }
     #project-panel.has-project-color > .project-row .icon-btn,
     #project-panel.has-project-photo > .project-row .icon-btn {
-      background: rgba(255, 255, 255, 0.22);
+      background: rgba(0, 0, 0, 0.26);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.40);
     }
+
+    /* Półprzezroczyste szkło dla kart w panelu projektu */
     body.is-light #project-panel.has-project-color .stat-card,
     body.is-light #project-panel.has-project-photo .stat-card {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(16px) saturate(165%);
+      -webkit-backdrop-filter: blur(16px) saturate(165%);
       color: #111827;
-      border-color: rgba(255, 255, 255, 0.72);
+      border-color: rgba(255, 255, 255, 0.62);
     }
     body:not(.is-light) #project-panel.has-project-color .stat-card,
     body:not(.is-light) #project-panel.has-project-photo .stat-card {
-      background: rgba(14, 17, 26, 0.78);
+      background: rgba(14, 17, 26, 0.60);
+      backdrop-filter: blur(16px) saturate(165%);
+      -webkit-backdrop-filter: blur(16px) saturate(165%);
       color: #f8fafc;
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-    body.is-light #project-panel .dropdown-menu {
-      background: rgba(255, 255, 255, 0.98);
-      color: #111827;
-    }
-    body:not(.is-light) #project-panel .dropdown-menu {
-      background: rgba(18, 20, 28, 0.98);
-      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.20);
     }
 
-    /* STRZAŁECZKA W DÓŁ + ROZWIJANY PANEL KWOT I ZALICZEK */
+    /* STRZAŁECZKA W DÓŁ + CENTRUM ROZLICZEŃ PROJEKTU */
     .project-drawer-toggle {
       width: 100%;
       margin-top: 8px;
-      padding: 7px 12px;
+      padding: 8px 12px;
       border-radius: 13px;
-      border: 1px solid rgba(128, 128, 128, 0.24);
-      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.26);
       color: var(--text-primary);
       font-size: 12.5px;
       font-weight: 800;
@@ -401,67 +330,79 @@
       justify-content: space-between;
       gap: 8px;
       cursor: pointer;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     #project-panel.has-project-color .project-drawer-toggle,
     #project-panel.has-project-photo .project-drawer-toggle {
-      background: rgba(0, 0, 0, 0.24);
+      background: rgba(0, 0, 0, 0.28);
       border-color: rgba(255, 255, 255, 0.34);
       color: #ffffff;
     }
-    .drawer-chevron {
-      display: inline-block;
-      transition: transform 0.2s ease;
-      font-size: 14px;
-    }
+    .drawer-chevron { display: inline-block; transition: transform 0.2s ease; font-size: 14px; }
     .project-drawer-toggle.open .drawer-chevron { transform: rotate(180deg); }
     .project-finance-drawer {
       margin-top: 10px;
       padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
     }
     .adv-box {
       margin-top: 10px;
       padding: 12px;
       border-radius: 16px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
       color: #111827;
       border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
     body:not(.is-light) .adv-box {
-      background: rgba(12, 15, 24, 0.78);
+      background: rgba(14, 17, 26, 0.64);
       color: #f8fafc;
       border-color: rgba(255, 255, 255, 0.18);
+    }
+    .adv-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 9px;
+      flex-wrap: wrap;
+    }
+    .adv-budget-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(128, 128, 128, 0.14);
+      color: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
     }
     .adv-kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 7px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
     .adv-kpi {
       padding: 8px 10px;
       border-radius: 12px;
-      background: rgba(128, 128, 128, 0.10);
+      background: rgba(128, 128, 128, 0.11);
+      border: 1px solid rgba(128, 128, 128, 0.12);
     }
-    .adv-kpi-l {
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      opacity: 0.72;
-    }
-    .adv-kpi-v {
-      font-size: 15px;
-      font-weight: 900;
-      margin-top: 2px;
-    }
+    .adv-kpi-l { font-size: 10px; font-weight: 800; text-transform: uppercase; opacity: 0.72; }
+    .adv-kpi-v { font-size: 14.5px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .adv-bar-wrap {
       height: 8px;
       border-radius: 999px;
-      background: rgba(128, 128, 128, 0.2);
+      background: rgba(128, 128, 128, 0.22);
       overflow: hidden;
-      margin: 6px 0 8px;
+      margin: 4px 0 9px;
     }
     .adv-bar-fill {
       height: 100%;
@@ -470,18 +411,64 @@
       background: #22c55e;
       transition: width 0.25s ease, background 0.25s ease;
     }
-    .adv-methods-row {
+    .adv-cal-toggle {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: rgba(128, 128, 128, 0.10);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+    .adv-methods-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       margin-bottom: 10px;
       font-size: 11.5px;
       font-weight: 700;
     }
     .adv-method-pill {
-      padding: 4px 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(128, 128, 128, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .adv-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .adv-actions-grid button { width: 100%; padding: 8px 6px; font-size: 12px; }
+    .adv-filter-tabs {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 4px;
+    }
+    .adv-ftab {
+      border: 1px solid var(--glass-border);
+      background: rgba(128, 128, 128, 0.10);
+      color: inherit;
       border-radius: 999px;
-      background: rgba(128, 128, 128, 0.14);
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .adv-ftab.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text, #fff);
+      border-color: transparent;
     }
     .adv-item-row {
       display: flex;
@@ -490,10 +477,16 @@
       gap: 8px;
       padding: 8px 9px;
       border-radius: 12px;
-      background: rgba(128, 128, 128, 0.10);
+      background: rgba(128, 128, 128, 0.11);
+      border-left: 3px solid var(--accent);
       margin-top: 6px;
       font-size: 12.5px;
     }
+    .adv-item-row.type-advance { border-left-color: #22c55e; }
+    .adv-item-row.type-expense { border-left-color: #ef4444; }
+    .adv-item-row.type-deposit { border-left-color: #f59e0b; }
+    .adv-item-row.type-refund { border-left-color: #38bdf8; }
+    .adv-item-row.is-returned { opacity: 0.72; }
 
     /* ===== KALENDARZ PRACY KIEROWNIKA ===== */
     .calendar-panel {
@@ -501,11 +494,11 @@
       margin-bottom: 12px;
       border-radius: 22px;
       padding: 14px;
-      background: var(--surface-strong, rgba(255, 255, 255, 0.86));
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.55));
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: var(--glass-surface);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
     }
     .cal-head {
       display: flex;
@@ -574,14 +567,13 @@
     }
     .cal-day:active { transform: scale(0.95); }
     .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
-    .cal-day.today { border-color: var(--accent, #007aff); box-shadow: inset 0 0 0 1px var(--accent, #007aff); }
+    .cal-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
     .cal-day.selected {
-      background: var(--accent, #007aff);
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text, #fff);
       border-color: transparent;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
     }
-    body[data-theme="luxury"] .cal-day.selected { color: #12100a; }
     .cal-day-num { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
     .cal-day-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 100%; }
     .cal-day-dots .cal-dot { width: 7px; height: 7px; }
@@ -614,76 +606,91 @@
       position: relative;
       overflow: visible;
       background: var(--active-folder-bg);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.32);
     }
-    #active-folder-banner.in-folder-theme > *:not(.panel-bg-clip),
-    #segment-items.in-folder-theme > *:not(.panel-bg-clip) {
-      position: relative;
-      z-index: 1;
-    }
+    /* Poprawna hierarchia warstw wewnątrz banera kafelka (menu ⋮ zawsze nad przyciskami) */
+    #active-folder-banner.in-folder-theme > .folder-header-row { position: relative; z-index: 15; }
+    #active-folder-banner.in-folder-theme > .folder-actions-bar { position: relative; z-index: 5; }
+    #active-folder-banner.in-folder-theme > .folder-actions-bar.has-open-menu,
+    #active-folder-banner.in-folder-theme > .folder-actions-bar:has(.dropdown-menu.open) { z-index: 25; }
+
+    #segment-items.in-folder-theme > *:not(.panel-bg-clip) { position: relative; }
+    #segment-items.in-folder-theme > .section-head { z-index: 12; }
+    #segment-items.in-folder-theme > .filter-bar-row { z-index: 8; }
+    #segment-items.in-folder-theme > #items-list { z-index: 2; }
+
     #active-folder-banner.in-folder-theme .panel-bg-tint,
     #segment-items.in-folder-theme .panel-bg-tint {
       background: var(--active-folder-bg);
-      opacity: 0.72;
+      opacity: 0.64;
       mix-blend-mode: multiply;
     }
     #active-folder-banner.in-folder-theme {
       color: #fff;
       border-radius: 20px;
       padding: 13px 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+      margin-bottom: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
     }
     #active-folder-banner.in-folder-theme #active-folder-title {
       color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
     }
     #active-folder-banner.in-folder-theme #active-folder-meta { color: rgba(255, 255, 255, 0.92); }
     #active-folder-banner.in-folder-theme .pill-tool-btn,
     #active-folder-banner.in-folder-theme .icon-btn,
     #segment-items.in-folder-theme > .section-head .icon-btn {
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.36);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.34);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.40);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
     }
     #active-folder-banner.in-folder-theme .pill-tool-btn.primary {
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.92);
       color: #111827;
       border-color: #ffffff;
       font-weight: 800;
+      text-shadow: none;
     }
-    .folder-actions-bar { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-    .folder-actions-bar .menu-wrap { flex: 1; min-width: 132px; }
+    .folder-actions-bar { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: nowrap; }
+    .folder-actions-bar .menu-wrap { flex: 1; min-width: 0; }
     .folder-actions-bar .menu-wrap > button { width: 100%; justify-content: center; }
-    .folder-rec-pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .folder-rec-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; }
     .folder-rec-count {
       display: inline-flex; align-items: center; justify-content: center;
-      min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
-      font-size: 11px; font-weight: 900; background: rgba(0, 0, 0, 0.28); color: #fff;
+      min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+      font-size: 11px; font-weight: 900; background: rgba(255, 255, 255, 0.26); color: #fff;
     }
     #segment-items.in-folder-theme { border-radius: 22px; padding: 14px 12px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18); }
     #segment-items.in-folder-theme #items-section-title { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32); }
     #segment-items.in-folder-theme .empty-state {
-      background: rgba(0, 0, 0, 0.28); color: #fff; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(0, 0, 0, 0.30); color: #fff; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     }
     #segment-items.in-folder-theme .empty-state * { color: #fff !important; }
     body.is-light #segment-items.in-folder-theme .card,
     body.is-light #segment-items.in-folder-theme .form-input,
     body.is-light #segment-items.in-folder-theme .filter-dropdown-btn {
-      background: rgba(255, 255, 255, 0.93); color: #111827; border-color: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      color: #111827;
+      border-color: rgba(255, 255, 255, 0.62);
     }
     body:not(.is-light) #segment-items.in-folder-theme .card,
     body:not(.is-light) #segment-items.in-folder-theme .form-input,
     body:not(.is-light) #segment-items.in-folder-theme .filter-dropdown-btn {
-      background: rgba(15, 17, 25, 0.85); color: #f8fafc; border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(15, 17, 25, 0.64);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.20);
     }
-    body.is-light .in-folder-theme .dropdown-menu { background: rgba(255, 255, 255, 0.98); color: #111827; }
-    body:not(.is-light) .in-folder-theme .dropdown-menu { background: rgba(18, 20, 28, 0.98); color: #f8fafc; }
     #segment-items.in-folder-theme .search-row .icon-btn,
     #segment-items.in-folder-theme .filter-bar-row > .icon-btn {
-      background: rgba(255, 255, 255, 0.22); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.30); color: #fff; border: 1px solid rgba(255, 255, 255, 0.38);
     }
     .bulk-actions { display: flex !important; flex-wrap: wrap; gap: 6px; }
     .bulk-actions button { flex: 1 1 auto; min-width: 82px; }
@@ -790,7 +797,6 @@
         </div>
       </div>
 
-      <!-- WYBÓR JĘZYKA NA EKRANIE LOGOWANIA -->
       <div class="lang-row" style="padding:4px 0 2px">
         <button type="button" class="lang-flag-btn active" data-lang-btn="pl">🇵🇱 PL</button>
         <button type="button" class="lang-flag-btn" data-lang-btn="uk">🇺🇦 UA</button>
@@ -877,7 +883,6 @@
               <span id="menu-user-email">—</span>
             </div>
 
-            <!-- SZYBKI WYBÓR JĘZYKA W MENU ☰ -->
             <div class="lang-row">
               <button type="button" class="lang-flag-btn active" data-lang-btn="pl">🇵🇱 PL</button>
               <button type="button" class="lang-flag-btn" data-lang-btn="uk">🇺🇦 UA</button>
@@ -905,7 +910,7 @@
             <div class="menu-divider"></div>
             <button type="button" class="menu-item" id="btn-open-settings" role="menuitem">
               <span class="mi-ico">🎨</span>
-              <span data-i18n="menu_themes">Motywy (w tym LUXURY)</span>
+              <span id="menu-themes-label">Motywy i wygląd</span>
             </button>
             <div class="menu-divider"></div>
             <button type="button" class="menu-item" id="btn-logout" role="menuitem" style="color:var(--danger)">
@@ -917,7 +922,7 @@
       </div>
     </header>
 
-    <!-- SEGMENT 1: PROJEKT (KOLOR + ZDJĘCIE W TLE + WYSUWANY PANEL ZALICZEK POD ▾) -->
+    <!-- SEGMENT 1: PROJEKT (KOLOR + ZDJĘCIE W TLE + CENTRUM ROZLICZEŃ POD ▾) -->
     <section class="glass-panel" id="project-panel">
       <div class="panel-bg-clip" aria-hidden="true">
         <img class="panel-bg-photo hidden" id="project-bg-img" alt="" />
@@ -962,13 +967,13 @@
         </div>
       </div>
 
-      <!-- STRZAŁECZKA W DÓŁ: ROZWIJA KWOTY I PEŁNE ZARZĄDZANIE ZALICZKAMI -->
+      <!-- STRZAŁECZKA W DÓŁ: ROZWIJA CENTRUM ROZLICZEŃ PROJEKTU -->
       <button type="button" class="project-drawer-toggle finance-only" id="btn-toggle-finance-panel" aria-expanded="false">
-        <span id="finance-toggle-summary" data-i18n="fin_toggle">💰 Kwoty i zaliczki projektu</span>
+        <span id="finance-toggle-summary" data-i18n="fin_toggle">💰 Centrum rozliczeń i zaliczek</span>
         <span class="drawer-chevron">▾</span>
       </button>
 
-      <!-- WYSUWANY PANEL KWOT I ZALICZEK -->
+      <!-- WYSUWANE CENTRUM ROZLICZEŃ PROJEKTU -->
       <div class="project-finance-drawer hidden finance-only" id="project-finance-drawer">
         <div class="stats-grid" id="stats-strip">
           <div class="stat-card">
@@ -990,18 +995,24 @@
         </div>
 
         <div class="adv-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <strong style="font-size:13.5px" data-i18n="adv_title">💼 Zaliczki i rozliczenie projektu</strong>
-            <span id="adv-percent-badge" class="badge dl-ok">0%</span>
+          <div class="adv-head-row">
+            <strong style="font-size:13.5px" data-i18n="adv_title">💼 Centrum rozliczeń projektu</strong>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="adv-budget-chip" id="btn-quick-edit-budget" title="Zmień budżet bazowy projektu">
+                <span id="adv-budget-chip-val">Budżet: 0 zł</span>
+                <span>✏️</span>
+              </button>
+              <span id="adv-percent-badge" class="badge dl-ok">0%</span>
+            </div>
           </div>
 
           <div class="adv-kpi-grid">
             <div class="adv-kpi">
-              <div class="adv-kpi-l" data-i18n="adv_in">Suma zaliczek</div>
+              <div class="adv-kpi-l" data-i18n="adv_in">Zaliczki / Budżet</div>
               <div class="adv-kpi-v" id="adv-total-in">0 zł</div>
             </div>
             <div class="adv-kpi">
-              <div class="adv-kpi-l" data-i18n="adv_out">Faktury / Wydatki</div>
+              <div class="adv-kpi-l" data-i18n="adv_out">Wydatki razem</div>
               <div class="adv-kpi-v" id="adv-total-out">0 zł</div>
             </div>
             <div class="adv-kpi">
@@ -1009,23 +1020,44 @@
               <div class="adv-kpi-v" id="adv-balance-val">0 zł</div>
             </div>
             <div class="adv-kpi">
+              <div class="adv-kpi-l">Zamrożone kaucje</div>
+              <div class="adv-kpi-v" id="adv-deposits-val" style="color:var(--warning)">0 zł</div>
+            </div>
+            <div class="adv-kpi">
               <div class="adv-kpi-l" data-i18n="adv_forecast">Wróci ze zwrotów</div>
               <div class="adv-kpi-v" id="adv-forecast-val" style="color:var(--success)">0 zł</div>
+            </div>
+            <div class="adv-kpi">
+              <div class="adv-kpi-l">Dniówki (kalendarz)</div>
+              <div class="adv-kpi-v" id="adv-calendar-val">0 zł</div>
             </div>
           </div>
 
           <div class="adv-bar-wrap"><div class="adv-bar-fill" id="adv-bar-fill"></div></div>
 
-          <div class="adv-methods-row" id="adv-methods-row">
-            <span class="adv-method-pill">💵 Gotówka: 0 zł</span>
-            <span class="adv-method-pill">🏦 Przelew: 0 zł</span>
-            <span class="adv-method-pill">💳 Karta: 0 zł</span>
+          <label class="adv-cal-toggle">
+            <span>📅 Doliczaj dniówki z kalendarza do wydatków</span>
+            <input type="checkbox" id="fin-include-calendar" style="width:17px;height:17px;accent-color:var(--accent)" />
+          </label>
+
+          <div class="adv-methods-row" id="adv-methods-row"></div>
+
+          <div class="adv-actions-grid">
+            <button type="button" class="btn-primary btn-sm" id="btn-add-advance">+ Zaliczka</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-add-expense">+ Inny koszt</button>
+            <button type="button" class="btn-amber btn-sm" id="btn-add-deposit">+ Kaucja/Zwrot</button>
+          </div>
+          <div class="btn-row" style="gap:6px;margin-bottom:9px">
+            <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-copy-finance-report" data-i18n="adv_report">📋 Raport rozliczeniowy</button>
+            <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-open-csv-from-fin" data-i18n="adv_excel">📊 Eksport Excel</button>
           </div>
 
-          <div class="btn-row" style="gap:6px;margin-bottom:8px">
-            <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-add-advance" data-i18n="adv_add">+ Dodaj zaliczkę</button>
-            <button type="button" class="btn-secondary btn-sm" id="btn-copy-finance-report" data-i18n="adv_report">📋 Raport</button>
-            <button type="button" class="btn-secondary btn-sm" id="btn-open-csv-from-fin" data-i18n="adv_excel">📊 Excel</button>
+          <div class="adv-filter-tabs" id="adv-filter-tabs">
+            <button type="button" class="adv-ftab active" data-adv-filter="all">Wszystkie</button>
+            <button type="button" class="adv-ftab" data-adv-filter="advance">💼 Zaliczki</button>
+            <button type="button" class="adv-ftab" data-adv-filter="expense">⛽ Inne koszty</button>
+            <button type="button" class="adv-ftab" data-adv-filter="deposit">🔐 Kaucje</button>
+            <button type="button" class="adv-ftab" data-adv-filter="refund">↩️ Zwroty kasy</button>
           </div>
 
           <div id="advances-list"></div>
@@ -1057,8 +1089,8 @@
 
       <div class="cal-details-box" id="cal-details-box"></div>
     </section>
-
-    <!-- ==================== VIEW 1: PULPIT (KAFELKI) LUB WNĘTRZE KAFELKA ==================== -->
+    <!-- ===== KONIEC CZĘŚCI 1 z 2 — WKLEJ CZĘŚĆ 2 PONIŻEJ ===== -->
+<!-- ==================== VIEW 1: PULPIT (KAFELKI) LUB WNĘTRZE KAFELKA ==================== -->
     <section class="view active" id="view-items">
 
       <!-- PULPIT: WYŁĄCZNIE KAFELKI / FOLDERY -->
@@ -1093,7 +1125,7 @@
         </div>
 
         <div class="mode-banner hidden" id="folder-reorder-banner">
-          <span>↕ Przesuwaj kafelki (◀ ▶ lub przeciągnij)</span>
+          <span>↕ Przesuwaj kafelki (◀ ▶)</span>
           <button type="button" class="pill-tool-btn primary" style="height:28px;padding:0 10px;font-size:11.5px" id="btn-done-folder-reorder">Gotowe</button>
         </div>
 
@@ -1113,7 +1145,7 @@
           <div class="panel-bg-tint"></div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div class="folder-header-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
             <button type="button" class="pill-tool-btn" id="btn-exit-folder" data-i18n="btn_back_folders">← Foldery</button>
             <div style="min-width:0">
@@ -1216,7 +1248,7 @@
         </div>
 
         <div class="mode-banner hidden" id="item-reorder-banner">
-          <span>↕ Przesuwaj rzeczy (↑ ↓ lub przeciągnij)</span>
+          <span>↕ Przesuwaj rzeczy (↑ ↓)</span>
           <button type="button" class="pill-tool-btn primary" style="height:28px;padding:0 10px;font-size:11.5px" id="btn-done-item-reorder">Gotowe</button>
         </div>
 
@@ -1478,44 +1510,87 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: DODAJ ZALICZKĘ ==================== -->
+  <!-- ==================== MODAL: OPERACJA ROZLICZENIOWA (DODAJ / EDYTUJ) ==================== -->
   <div class="modal-backdrop" id="modal-advance">
     <div class="sheet">
       <div class="sheet-header">
-        <h2 class="sheet-title">💼 Nowa zaliczka do projektu</h2>
+        <h2 class="sheet-title" id="adv-modal-title">💼 Operacja rozliczeniowa</h2>
         <button class="sheet-close" data-close="modal-advance">×</button>
       </div>
       <form id="form-advance">
+        <input type="hidden" id="adv-id" />
+        <div class="form-group">
+          <label class="form-label">Rodzaj operacji</label>
+          <select class="form-input" id="adv-entry-type">
+            <option value="advance">💼 Zaliczka od produkcji (+ wpływa do kasy)</option>
+            <option value="expense">⛽ Inny koszt bez faktury (paliwo, kurier, parking, dieta)</option>
+            <option value="deposit">🔐 Kaucja zwrotna (wypożyczalnia / sklep)</option>
+            <option value="refund">↩️ Zwrot reszty kasy do produkcji / rozliczenie</option>
+          </select>
+        </div>
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label">Kwota (zł) *</label>
             <input class="form-input" type="number" step="0.01" id="adv-amount" required placeholder="np. 3000" />
           </div>
           <div class="form-group">
-            <label class="form-label">Data wpłaty</label>
+            <label class="form-label">Data</label>
             <input class="form-input" type="date" id="adv-date" />
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Forma płatności</label>
-          <select class="form-input" id="adv-method">
-            <option value="gotowka">💵 Gotówka</option>
-            <option value="przelew">🏦 Przelew</option>
-            <option value="karta">💳 Karta firmowa</option>
-          </select>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Forma płatności</label>
+            <select class="form-input" id="adv-method">
+              <option value="gotowka">💵 Gotówka</option>
+              <option value="przelew">🏦 Przelew</option>
+              <option value="karta">💳 Karta firmowa</option>
+              <option value="blik">📱 BLIK</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategoria</label>
+            <select class="form-input" id="adv-category">
+              <option value="zaliczka">💼 Zaliczka / budżet</option>
+              <option value="paliwo">⛽ Paliwo / kilometrówka</option>
+              <option value="kurier">📦 Kurier / InPost / transport</option>
+              <option value="parking">🅿️ Parking / autostrady</option>
+              <option value="dieta">☕ Diety / catering / kawa</option>
+              <option value="wypozyczenie">🎬 Wypożyczenie / kaucja</option>
+              <option value="drobne">🛠️ Drobne zakupy bez faktury</option>
+              <option value="rozliczenie">↩️ Rozliczenie z produkcją</option>
+              <option value="inne">📌 Inne</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Opis / transza</label>
-          <input class="form-input" id="adv-desc" placeholder="np. Zaliczka startowa od produkcji / kaucja" />
+          <label class="form-label">Od kogo / Komu (opcjonalnie)</label>
+          <input class="form-input" id="adv-person" placeholder="np. Kierownik produkcji / WFDIF / Orlen" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Opis / szczegóły</label>
+          <input class="form-input" id="adv-desc" placeholder="np. Transza #1 gotówka / paliwo 280 km / kaucja za meble" />
+        </div>
+        <div class="form-group hidden" id="adv-returned-wrap">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer">
+            <input type="checkbox" id="adv-is-returned" style="width:17px;height:17px;accent-color:var(--success)" />
+            <span>✅ Kaucja została już zwrócona (odblokuj saldo)</span>
+          </label>
         </div>
         <div class="form-group">
           <label class="form-label">Potwierdzenie / zdjęcie (opcjonalnie)</label>
           <div class="img-preview-box hidden" id="adv-preview-wrap">
-            <img id="adv-preview-img" alt="Potwierdzenie zaliczki" />
+            <img id="adv-preview-img" alt="Potwierdzenie operacji" />
           </div>
-          <button type="button" class="btn-secondary btn-sm" id="btn-adv-pick-photo">📷 Dodaj zdjęcie potwierdzenia</button>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary btn-sm" id="btn-adv-pick-photo">📷 Dodaj / zmień zdjęcie</button>
+            <button type="button" class="btn-danger btn-sm hidden" id="btn-adv-clear-photo">Usuń zdjęcie</button>
+          </div>
         </div>
-        <button type="submit" class="btn-primary">💾 Zapisz zaliczkę</button>
+        <div class="btn-row">
+          <button type="submit" class="btn-primary" style="flex:2" id="btn-save-advance">💾 Zapisz operację</button>
+          <button type="button" class="btn-danger hidden" style="flex:1" id="btn-delete-advance">Usuń</button>
+        </div>
       </form>
     </div>
   </div>
@@ -1697,7 +1772,7 @@
       <div class="card" style="padding:10px;margin-bottom:12px">
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:7px;cursor:pointer">
           <input type="checkbox" id="csv-inc-advances" checked style="width:17px;height:17px;accent-color:var(--accent)" />
-          <span>Dołącz rozliczenie zaliczek i saldo projektu</span>
+          <span>Dołącz zaliczki, inne koszty, kaucje i saldo</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer">
           <input type="checkbox" id="csv-inc-calendar" checked style="width:17px;height:17px;accent-color:var(--accent)" />
@@ -2015,6 +2090,7 @@
               <option value="gotowka">💵 Gotówka</option>
               <option value="karta">💳 Karta</option>
               <option value="przelew">🏦 Przelew</option>
+              <option value="blik">📱 BLIK</option>
             </select>
           </div>
         </div>
@@ -2221,7 +2297,7 @@
       <div class="card">
         <div style="font-weight:800;font-size:15px;margin-bottom:4px">📊 Gotowy Excel (CSV) z wyborem kolumn</div>
         <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-          Wybierz dokładnie jakie kolumny, zaliczki i dniówki z kalendarza mają trafić do arkusza dla produkcji.
+          Wybierz dokładnie jakie kolumny, zaliczki, inne koszty, kaucje i dniówki mają trafić do arkusza dla produkcji.
         </div>
         <button class="btn-primary" style="width:100%" id="btn-export-csv">📊 Wybierz kolumny i pobierz Excel</button>
       </div>
@@ -2229,7 +2305,7 @@
       <div class="card">
         <div style="font-weight:800;font-size:15px;margin-bottom:4px">📦 Pełna paczka ZIP ze zdjęciami (.zip)</div>
         <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-          Wszystkie zdjęcia rzeczy i faktur (JPG), arkusz CSV, katalog HTML do druku/PDF i kopia JSON.
+          Wszystkie zdjęcia rzeczy i faktur (JPG), arkusz CSV i kopia JSON.
         </div>
         <div id="zip-progress-wrap" class="hidden">
           <div style="font-size:12px;font-weight:700" id="zip-progress-text">Pakuję zdjęcia…</div>
@@ -2251,7 +2327,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SETTINGS & THEMES (W TYM LUXURY + JĘZYK) ==================== -->
+  <!-- ==================== MODAL: SETTINGS & 9 THEMES ==================== -->
   <div class="modal-backdrop" id="modal-settings">
     <div class="sheet">
       <div class="sheet-header">
