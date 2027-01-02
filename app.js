@@ -41,7 +41,7 @@ const state = {
   projects: [],
   activeProjectId: localStorage.getItem("fb_zwroty_project_id") || "",
   folders: [],
-  activeFolderId: "", // "" = all folders view
+  activeFolderId: "",
   receipts: [],
   items: [],
   filter: "all",
@@ -65,7 +65,7 @@ const state = {
   pendingFolderClearPhoto: false,
   currentFolderColor: THEMES[0].palette[0],
   // Batch photos
-  batchItems: [], // { id, blob, base64, dataUrl, name, price, category, color, size, ean, tags, notes }
+  batchItems: [],
   // Sharing
   currentShareUrl: "",
   receivedShareData: null,
@@ -75,6 +75,26 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// ==================== DROPDOWN MENUS MANAGER ====================
+function closeAllMenus() {
+  document.querySelectorAll(".dropdown-menu.open").forEach((m) => m.classList.remove("open"));
+  document.querySelectorAll('.menu-trigger[aria-expanded="true"]').forEach((t) => t.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".has-open-menu").forEach((el) => el.classList.remove("has-open-menu"));
+}
+
+function toggleMenu(menuId, triggerBtn) {
+  const menu = $(menuId);
+  if (!menu) return;
+  const wasOpen = menu.classList.contains("open");
+  closeAllMenus();
+  if (!wasOpen) {
+    menu.classList.add("open");
+    triggerBtn?.setAttribute("aria-expanded", "true");
+    const host = triggerBtn?.closest(".top-header, .glass-panel, .dashboard-segment, .folder-active-banner");
+    host?.classList.add("has-open-menu");
+  }
+}
 
 // ==================== UTILS ====================
 function showToast(msg, type = "") {
@@ -131,7 +151,10 @@ function safeFile(str) {
   return String(str || "plik").replace(/[^a-z0-9ąćęłńóśźż_-]+/gi, "_").slice(0, 48);
 }
 
-function openModal(id) { $(id).classList.add("open"); }
+function openModal(id) {
+  closeAllMenus();
+  $(id).classList.add("open");
+}
 function closeModal(id) { $(id).classList.remove("open"); }
 
 async function copyText(text, label = "Skopiowano") {
@@ -293,13 +316,17 @@ async function checkAiStatus() {
 // ==================== PIN & AI PROXY ====================
 function updatePinUI() {
   const btn = $("btn-pin-status");
+  const ico = $("pin-menu-ico");
+  const lbl = $("pin-menu-label");
+  if (!btn) return;
+
   if (state.pin) {
-    btn.textContent = "🔓";
-    btn.title = "Skaner AI odblokowany (PIN zapisany)";
+    if (ico) ico.textContent = "🔓";
+    if (lbl) lbl.textContent = "PIN zapisany (AI aktywne)";
     btn.classList.add("unlocked");
   } else {
-    btn.textContent = "🔒";
-    btn.title = "Wpisz PIN do Skanera AI";
+    if (ico) ico.textContent = "🔒";
+    if (lbl) lbl.textContent = "PIN do Skanera AI";
     btn.classList.remove("unlocked");
   }
 }
@@ -396,7 +423,6 @@ async function loadProjectData() {
   if (state.activeFolderId && !state.folders.some((f) => f.id === state.activeFolderId)) {
     state.activeFolderId = "";
   }
-  // Remove stale selections
   const validIds = new Set(state.items.map((i) => i.id));
   state.selectedIds.forEach((id) => {
     if (!validIds.has(id)) state.selectedIds.delete(id);
@@ -443,7 +469,6 @@ function renderFolders() {
   const grid = $("folders-grid");
   const activeFolder = getFolderById(state.activeFolderId);
 
-  // Toggle active folder header banner
   if (activeFolder) {
     const fItems = state.items.filter((i) => i.folder_id === activeFolder.id);
     const sum = fItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
@@ -506,7 +531,6 @@ function renderFolders() {
       renderItems();
     });
 
-    // Desktop drag & drop reorder
     if (state.folderReorderMode) {
       tile.addEventListener("dragstart", () => {
         state.dragFolderId = fid;
@@ -555,6 +579,73 @@ async function persistFolderOrder() {
   });
   await Promise.all(updates);
   showToast("Zapisano kolejność kafelków", "ok");
+}
+
+function setFolderReorderMode(enabled) {
+  state.folderReorderMode = !!enabled;
+  $("btn-toggle-folder-reorder")?.classList.toggle("active-toggle", state.folderReorderMode);
+  $("folder-reorder-banner")?.classList.toggle("hidden", !state.folderReorderMode);
+  renderFolders();
+  if (state.folderReorderMode) showToast("Użyj ◀ ▶ lub przeciągnij kafelki");
+}
+
+function setItemReorderMode(enabled) {
+  state.itemReorderMode = !!enabled;
+  $("btn-toggle-item-reorder")?.classList.toggle("active-toggle", state.itemReorderMode);
+  $("item-reorder-banner")?.classList.toggle("hidden", !state.itemReorderMode);
+  if (state.itemReorderMode) {
+    state.selectMode = false;
+    state.selectedIds.clear();
+    updateBulkBar();
+    showToast("Użyj ↑ ↓ lub przeciągnij pozycje");
+  }
+  renderItems();
+}
+
+function openFolderPicker(title, onPick) {
+  if (state.folders.length === 0) {
+    return showToast("Najpierw dodaj kafelek (+ Kafelek).", "err");
+  }
+  $("bulk-modal-title").textContent = title;
+  $("bulk-modal-body").innerHTML = `
+    <div class="btn-row" style="flex-direction:column">
+      ${state.folders
+        .map(
+          (f) =>
+            `<button type="button" class="btn-secondary" data-pick-fid="${f.id}">${esc((f.icon || "📁") + " " + f.name)}</button>`
+        )
+        .join("")}
+    </div>`;
+  $("bulk-modal-body").querySelectorAll("[data-pick-fid]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fid = btn.dataset.pickFid;
+      closeModal("modal-bulk-action");
+      onPick(fid);
+    });
+  });
+  openModal("modal-bulk-action");
+}
+
+// ==================== STATUS FILTER DROPDOWN ====================
+function setStatusFilter(filterValue) {
+  state.filter = filterValue || "all";
+  const items = $("status-filters")?.querySelectorAll(".menu-item[data-filter]") || [];
+  let activeLabel = "Wszystkie";
+
+  items.forEach((el) => {
+    const match = el.dataset.filter === state.filter;
+    el.classList.toggle("active", match);
+    if (match) activeLabel = el.dataset.label || el.textContent.trim();
+  });
+
+  if ($("active-filter-label")) $("active-filter-label").textContent = activeLabel;
+  const trigger = $("btn-filter-menu");
+  if (trigger) {
+    trigger.classList.toggle("has-filter", state.filter !== "all");
+    trigger.classList.toggle("is-urgent", state.filter === "urgent");
+  }
+  $("btn-reset-filter")?.classList.toggle("hidden", state.filter === "all");
+  renderItems();
 }
 
 // ==================== ITEMS LIST RENDERING + BULK + REORDER ====================
@@ -730,7 +821,7 @@ function updateBulkBar() {
   const count = state.selectedIds.size;
   $("bulk-count-label").textContent = `Zaznaczono: ${count}`;
   bar.classList.toggle("open", state.selectMode && count > 0);
-  $("btn-toggle-select").classList.toggle("active-toggle", state.selectMode);
+  $("btn-toggle-select")?.classList.toggle("active-toggle", state.selectMode);
 }
 
 // ==================== DETAIL MODAL (READ VIEW + QUICK ACTIONS) ====================
@@ -1005,7 +1096,6 @@ async function runBatchAiDescribe() {
       $("batch-progress-fill").style.width = `${Math.round((done / state.batchItems.length) * 100)}%`;
     }
 
-    // Auto-organize nicely by category then name
     state.batchItems.sort((a, b) =>
       (a.category || "").localeCompare(b.category || "", "pl") ||
       (a.name || "").localeCompare(b.name || "", "pl")
@@ -1209,7 +1299,6 @@ async function handleReceiptPhotoSelected(file, useAI) {
     $("rec-number").value = parsed.document_number || "";
     $("rec-notes").value = "";
 
-    // Auto-select matching folder by store name or active folder
     const matchedFol = state.folders.find(
       (f) => parsed.store_name && f.name.toLowerCase() === parsed.store_name.toLowerCase()
     );
@@ -1323,7 +1412,7 @@ async function handleItemPhotoSelected(file) {
     $("item-preview-wrap").classList.remove("hidden");
 
     if (!state.pin) {
-      showToast("Zdjęcie dodane (odblokuj 🔒 PIN, żeby włączyć Auto-tag AI)");
+      showToast("Zdjęcie dodane (odblokuj 🔒 PIN w menu, żeby włączyć Auto-tag AI)");
       return;
     }
 
@@ -1819,14 +1908,12 @@ async function exportZipWithPhotos() {
       done++;
     }
 
-    // Add CSV & JSON
     zip.file("rozliczenie.csv", buildCsvString());
     zip.file(
       "kopia_zapasowa.json",
       JSON.stringify({ app: "ZWROTY-FILMBANDIT-v2", exportedAt: new Date().toISOString(), project: proj, folders: state.folders, receipts: state.receipts, items: state.items }, null, 2)
     );
 
-    // Add offline printable visual HTML catalog with local relative images!
     const htmlRows = state.items
       .map((it) => {
         const fol = getFolderById(it.folder_id);
@@ -1937,6 +2024,7 @@ function handleEanScanned(code) {
 
 // ==================== NAVIGATION ====================
 function switchView(name) {
+  closeAllMenus();
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   $(`view-${name}`)?.classList.add("active");
@@ -1957,6 +2045,26 @@ document.addEventListener("DOMContentLoaded", async () => {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+  // Dropdown menus triggers + outside click / Escape
+  document.querySelectorAll(".menu-trigger").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(btn.dataset.menu, btn);
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".menu-wrap")) closeAllMenus();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllMenus();
+  });
+
+  document.querySelectorAll(".dropdown-menu .menu-item").forEach((item) => {
+    item.addEventListener("click", () => closeAllMenus());
+  });
 
   await loadProjects();
   await checkIncomingShareLink();
@@ -1985,7 +2093,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.target === $("image-viewer")) $("image-viewer").classList.remove("open");
   });
 
-  // Header buttons: Settings, Export, PIN
+  // Top menu buttons: Settings, Export, PIN
   $("btn-open-settings").addEventListener("click", () => {
     renderThemeCards();
     $("settings-pin-input").value = state.pin || "";
@@ -2035,6 +2143,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   $("btn-open-export").addEventListener("click", () => openModal("modal-export"));
+  $("btn-proj-export-zip")?.addEventListener("click", () => {
+    openModal("modal-export");
+    exportZipWithPhotos();
+  });
+  $("btn-proj-export-csv")?.addEventListener("click", exportCSV);
+  $("btn-proj-export-json")?.addEventListener("click", () => openModal("modal-export"));
+  $("btn-folders-export")?.addEventListener("click", () => openModal("modal-export"));
+  $("btn-folder-export")?.addEventListener("click", () => openModal("modal-export"));
+  $("btn-items-export")?.addEventListener("click", () => openModal("modal-export"));
+
   $("btn-export-zip").addEventListener("click", exportZipWithPhotos);
   $("btn-export-csv").addEventListener("click", exportCSV);
   $("btn-export-json").addEventListener("click", exportJSON);
@@ -2093,6 +2211,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     state.activeProjectId = e.target.value;
     state.activeFolderId = "";
     state.selectedIds.clear();
+    setFolderReorderMode(false);
+    setItemReorderMode(false);
     localStorage.setItem("fb_zwroty_project_id", state.activeProjectId);
     await loadProjectData();
   });
@@ -2130,11 +2250,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-new-folder").addEventListener("click", () => openFolderModal(null));
   $("act-new-folder-from-add").addEventListener("click", () => openFolderModal(null));
 
-  $("btn-toggle-folder-reorder").addEventListener("click", () => {
-    state.folderReorderMode = !state.folderReorderMode;
-    $("btn-toggle-folder-reorder").classList.toggle("active-toggle", state.folderReorderMode);
-    renderFolders();
-    if (state.folderReorderMode) showToast("Użyj ◀ ▶ lub przeciągnij kafelki");
+  $("btn-toggle-folder-reorder").addEventListener("click", () => setFolderReorderMode(!state.folderReorderMode));
+  $("btn-done-folder-reorder")?.addEventListener("click", () => setFolderReorderMode(false));
+
+  $("btn-pick-share-folder")?.addEventListener("click", () => {
+    openFolderPicker("📤 Wybierz kafelek do wysłania", (fid) => shareFolder(fid));
+  });
+
+  $("btn-pick-edit-folder")?.addEventListener("click", () => {
+    openFolderPicker("✏️ Wybierz kafelek do edycji", (fid) => {
+      const f = getFolderById(fid);
+      if (f) openFolderModal(f);
+    });
   });
 
   $("btn-exit-folder").addEventListener("click", () => {
@@ -2231,7 +2358,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     state.selectMode = !state.selectMode;
     if (state.selectMode) {
       state.itemReorderMode = false;
-      $("btn-toggle-item-reorder").classList.remove("active-toggle");
+      $("btn-toggle-item-reorder")?.classList.remove("active-toggle");
+      $("item-reorder-banner")?.classList.add("hidden");
+      showToast("Zaznacz rzeczy na liście");
     } else {
       state.selectedIds.clear();
     }
@@ -2239,17 +2368,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateBulkBar();
   });
 
-  $("btn-toggle-item-reorder").addEventListener("click", () => {
-    state.itemReorderMode = !state.itemReorderMode;
-    $("btn-toggle-item-reorder").classList.toggle("active-toggle", state.itemReorderMode);
-    if (state.itemReorderMode) {
-      state.selectMode = false;
-      state.selectedIds.clear();
-      updateBulkBar();
-      showToast("Użyj ↑ ↓ lub przeciągnij pozycje");
-    }
-    renderItems();
-  });
+  $("btn-toggle-item-reorder").addEventListener("click", () => setItemReorderMode(!state.itemReorderMode));
+  $("btn-done-item-reorder")?.addEventListener("click", () => setItemReorderMode(false));
 
   $("btn-bulk-select-all").addEventListener("click", () => {
     const vis = getFilteredItems();
@@ -2444,15 +2564,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Search & status filters
-  $("status-filters").querySelectorAll(".pill").forEach((pill) => {
-    pill.addEventListener("click", () => {
-      $("status-filters").querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
-      state.filter = pill.dataset.filter;
-      renderItems();
-    });
+  // Search & dropdown status filter
+  $("status-filters").querySelectorAll(".menu-item[data-filter]").forEach((opt) => {
+    opt.addEventListener("click", () => setStatusFilter(opt.dataset.filter));
   });
+
+  $("btn-reset-filter")?.addEventListener("click", () => setStatusFilter("all"));
 
   $("search-input").addEventListener("input", (e) => {
     state.search = e.target.value;
