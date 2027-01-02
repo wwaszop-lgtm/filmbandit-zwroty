@@ -13,6 +13,56 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="stylesheet" href="/styles.css" />
   <style id="v2-extra-styles">
+    /* ===== KOLOROWE PODŚWIETLENIE OKNA PROJEKTU ===== */
+    #project-panel.has-project-color {
+      background: var(--active-project-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+    }
+    #project-panel.has-project-color .project-select {
+      background: rgba(255, 255, 255, 0.94);
+      color: #111827;
+      border-color: rgba(255, 255, 255, 0.7);
+      font-weight: 800;
+    }
+    body:not(.is-light) #project-panel.has-project-color .project-select {
+      background: rgba(15, 17, 25, 0.86);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    #project-panel.has-project-color .pill-tool-btn.primary {
+      background: #ffffff;
+      color: #111827;
+      border-color: #ffffff;
+      font-weight: 800;
+    }
+    #project-panel.has-project-color > .project-row .icon-btn {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    body.is-light #project-panel.has-project-color .stat-card {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+    body:not(.is-light) #project-panel.has-project-color .stat-card {
+      background: rgba(15, 17, 25, 0.82);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    body.is-light #project-panel.has-project-color .dropdown-menu {
+      background: rgba(255, 255, 255, 0.98);
+      color: #111827;
+    }
+    body:not(.is-light) #project-panel.has-project-color .dropdown-menu {
+      background: rgba(18, 20, 28, 0.98);
+      color: #f8fafc;
+    }
+
+    /* ===== KAFELEK TYMCZASOWY "BEZ FOLDERU" ===== */
+    .tile.tile-unfiled {
+      border: 2px dashed rgba(255, 255, 255, 0.55);
+    }
+
     /* ===== KOLOROWE TŁO AKTYWNEGO KAFELKA (BANER + SEKCJA RZECZY) ===== */
     #active-folder-banner.in-folder-theme {
       background: var(--active-folder-bg);
@@ -126,6 +176,15 @@
       background: rgba(255, 255, 255, 0.22);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .bulk-actions {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bulk-actions button {
+      flex: 1 1 auto;
+      min-width: 82px;
     }
 
     /* ===== APARAT SERYJNY (10-20 ZDJĘĆ POD RZĄD) ===== */
@@ -304,7 +363,7 @@
 </head>
 <body data-theme="apple-light" class="is-light">
 
-  <!-- ANIMATED THEME BACKGROUND STAGE (IDENTICAL TO DANE FV) -->
+  <!-- ANIMATED THEME BACKGROUND STAGE -->
   <div class="bg-stage" aria-hidden="true">
     <div class="bg-sun"></div>
     <svg class="bg-palms" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice">
@@ -385,8 +444,8 @@
       </div>
     </header>
 
-    <!-- SEGMENT 1: PROJEKT + STATYSTYKI -->
-    <section class="glass-panel">
+    <!-- SEGMENT 1: PROJEKT + STATYSTYKI (PODŚWIETLONY KOLOREM PROJEKTU) -->
+    <section class="glass-panel" id="project-panel">
       <div class="project-row">
         <select class="project-select" id="project-select">
           <option value="">Ładowanie projektów…</option>
@@ -398,7 +457,7 @@
           <div class="dropdown-menu" id="menu-project" role="menu">
             <button type="button" class="menu-item" id="btn-edit-project" role="menuitem">
               <span class="mi-ico">✏️</span>
-              <span>Edytuj projekt</span>
+              <span>Edytuj projekt i kolor</span>
             </button>
             <button type="button" class="menu-item" id="btn-share-project" role="menuitem">
               <span class="mi-ico">📤</span>
@@ -441,10 +500,10 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 1: FOLDERS + ITEMS ==================== -->
+    <!-- ==================== VIEW 1: PULPIT (KAFELKI) LUB WNĘTRZE KAFELKA ==================== -->
     <section class="view active" id="view-items">
 
-      <!-- SEGMENT 2: FOLDERS / KAFELKI -->
+      <!-- PULPIT: WYŁĄCZNIE KAFELKI / FOLDERY (BEZ DUPLIKOWANIA LISTY RZECZY) -->
       <div id="folders-section" class="dashboard-segment segment-folders">
         <div class="section-head">
           <span class="section-title">📁 Foldery / Sklepy</span>
@@ -489,7 +548,7 @@
         <div class="tiles-grid" id="folders-grid"></div>
       </div>
 
-      <!-- ACTIVE FOLDER HEADER (WHEN INSIDE A FOLDER — W KOLORZE KAFELKA) -->
+      <!-- WNĘTRZE KAFELKA: NAGŁÓWEK W KOLORZE KAFELKA -->
       <div class="folder-active-banner hidden" id="active-folder-banner">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
@@ -500,7 +559,7 @@
             </div>
           </div>
 
-          <div class="menu-wrap">
+          <div class="menu-wrap" id="active-folder-more-wrap">
             <button type="button" class="icon-btn menu-trigger" data-menu="menu-active-folder" title="Opcje tego folderu" aria-label="Opcje tego folderu" aria-expanded="false">⋮</button>
             <div class="dropdown-menu" id="menu-active-folder" role="menu">
               <button type="button" class="menu-item" id="btn-folder-edit" role="menuitem">
@@ -520,7 +579,7 @@
         </div>
 
         <!-- GŁÓWNE PRZYCISKI KAFELKA: DODAJ RZECZY + PARAGONY -->
-        <div class="folder-actions-bar">
+        <div class="folder-actions-bar" id="active-folder-actions-bar">
           <div class="menu-wrap">
             <button type="button" class="pill-tool-btn primary menu-trigger" id="btn-folder-add-menu" data-menu="menu-folder-add" aria-expanded="false">
               ➕ Dodaj rzeczy ▾
@@ -553,10 +612,10 @@
         </div>
       </div>
 
-      <!-- SEGMENT 3: SZUKANIE, FILTR W MENU I LISTA RZECZY -->
-      <div class="dashboard-segment segment-items" id="segment-items">
+      <!-- WNĘTRZE KAFELKA: LISTA RZECZY (UKRYTA NA PULPICIE, WIDOCZNA DOPIERO W KAFELKU) -->
+      <div class="dashboard-segment segment-items hidden" id="segment-items">
         <div class="section-head">
-          <span class="section-title" id="items-section-title">📦 Rzeczy i zwroty</span>
+          <span class="section-title" id="items-section-title">📦 Rzeczy w kafelku</span>
           <div class="menu-wrap">
             <button type="button" class="icon-btn menu-trigger" id="btn-items-menu-trigger" data-menu="menu-items" title="Opcje listy rzeczy" aria-label="Opcje listy rzeczy" aria-expanded="false">⋮</button>
             <div class="dropdown-menu" id="menu-items" role="menu">
@@ -595,7 +654,7 @@
         </div>
 
         <div class="search-row">
-          <input type="search" class="form-input" id="search-input" placeholder="Szukaj po nazwie, sklepie, kolorze, tagu, EAN…" />
+          <input type="search" class="form-input" id="search-input" placeholder="Szukaj w tym kafelku po nazwie, kolorze, tagu, EAN…" />
           <button type="button" class="icon-btn" style="height:42px;min-width:42px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
         </div>
 
@@ -616,9 +675,6 @@
                 </button>
                 <button type="button" class="menu-item menu-item-urgent" data-filter="urgent" data-label="🔥 Pilne" role="menuitem">
                   <span class="mi-ico">🔥</span><span>Pilne (≤5 dni)</span><span class="mi-check">✓</span>
-                </button>
-                <button type="button" class="menu-item" id="filter-opt-unfiled" data-filter="unfiled" data-label="Bez folderu" role="menuitem">
-                  <span class="mi-ico">📂</span><span>Bez folderu</span><span class="mi-check">✓</span>
                 </button>
                 <div class="menu-divider"></div>
                 <button type="button" class="menu-item" data-filter="kupione" data-label="Kupione" role="menuitem">
@@ -732,9 +788,9 @@
       </div>
     </section>
 
-    <!-- FOOTER WITH INSTAGRAM LINK -->
+    <!-- FOOTER -->
     <footer class="app-footer">
-      <span>Chmura Supabase + Gemini AI • FILMBANDIT</span>
+      <span>© 2027 Marcin Wojda • All Rights Reserved</span>
       <a class="footer-ig" href="https://www.instagram.com/filmbanditstudio/" target="_blank" rel="noopener noreferrer">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
@@ -756,7 +812,7 @@
   <input type="file" id="input-burst-fallback" accept="image/*" capture="environment" class="hidden" />
   <input type="file" id="input-import-json" accept="application/json" class="hidden" />
 
-  <!-- LEFT-ALIGNED BULK SELECTION BAR -->
+  <!-- BULK SELECTION BAR (PRZENIEŚ / KOPIUJ / STATUS / WYŚLIJ / USUŃ) -->
   <div class="bulk-bar" id="bulk-bar">
     <div class="bulk-top">
       <span id="bulk-count-label">Zaznaczono: 0</span>
@@ -767,17 +823,18 @@
     </div>
     <div class="bulk-actions">
       <button type="button" class="btn-secondary btn-sm" id="btn-bulk-move">📁 Przenieś</button>
+      <button type="button" class="btn-secondary btn-sm" id="btn-bulk-copy">📑 Kopiuj</button>
       <button type="button" class="btn-amber btn-sm" id="btn-bulk-status">🏷️ Status</button>
       <button type="button" class="btn-primary btn-sm" id="btn-bulk-share">📤 Wyślij</button>
       <button type="button" class="btn-danger btn-sm" id="btn-bulk-delete">🗑️ Usuń</button>
     </div>
   </div>
 
-  <!-- LEFT-ALIGNED BOTTOM NAVIGATION DOCK -->
+  <!-- BOTTOM NAVIGATION DOCK -->
   <nav class="bottom-dock" aria-label="Nawigacja">
     <button class="nav-btn active" data-view="items">
-      <span class="ico">📦</span>
-      <span>Rzeczy</span>
+      <span class="ico">📁</span>
+      <span>Foldery</span>
     </button>
     <button class="nav-btn" data-view="add">
       <span class="ico">➕</span>
@@ -793,7 +850,7 @@
     </button>
   </nav>
 
-  <!-- ==================== FULLSCREEN: APARAT SERYJNY (10-20 FOTEK POD RZĄD) ==================== -->
+  <!-- ==================== FULLSCREEN: APARAT SERYJNY ==================== -->
   <div class="burst-overlay" id="modal-camera-burst">
     <div class="burst-top">
       <div class="burst-pill" id="burst-folder-badge">📁 Bez folderu</div>
@@ -886,6 +943,10 @@
       <div class="grid-2" style="margin-bottom:8px">
         <button class="btn-primary" id="btn-detail-edit">✏️ Edytuj</button>
         <button class="btn-secondary" id="btn-detail-share">📤 Wyślij (QR/Link)</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn-secondary" id="btn-detail-move">📁 Przenieś</button>
+        <button class="btn-secondary" id="btn-detail-copy-folder">📑 Kopiuj do kafelka</button>
       </div>
       <div class="grid-2">
         <button class="btn-secondary" id="btn-detail-copy">📋 Kopiuj opis</button>
@@ -1020,7 +1081,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: BULK MOVE / BULK STATUS / PICKER ==================== -->
+  <!-- ==================== MODAL: BULK MOVE / COPY / STATUS / PICKER ==================== -->
   <div class="modal-backdrop" id="modal-bulk-action">
     <div class="sheet">
       <div class="sheet-header">
@@ -1031,7 +1092,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: NEW / EDIT PROJECT ==================== -->
+  <!-- ==================== MODAL: NEW / EDIT PROJECT (Z KOLOREM) ==================== -->
   <div class="modal-backdrop" id="modal-project">
     <div class="sheet">
       <div class="sheet-header">
@@ -1043,6 +1104,10 @@
         <div class="form-group">
           <label class="form-label">Nazwa projektu *</label>
           <input class="form-input" id="proj-name" required placeholder="np. Reklama Bank / Serial Netflix" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kolor okna projektu</label>
+          <div class="swatches-grid" id="project-color-swatches"></div>
         </div>
         <div class="grid-2">
           <div class="form-group">
@@ -1346,7 +1411,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SETTINGS & THEMES (100% DANE FV) ==================== -->
+  <!-- ==================== MODAL: SETTINGS & THEMES ==================== -->
   <div class="modal-backdrop" id="modal-settings">
     <div class="sheet">
       <div class="sheet-header">
