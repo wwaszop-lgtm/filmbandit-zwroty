@@ -3,7 +3,7 @@
 // =========================================================================
 const SUPABASE_URL = "https://jmnsdixlspqjkgnctxgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gZeOOBP4n2Kj_eIbw-gzEA_H2tzaxT9";
-const AI_ENDPOINT = "/.netlify/functions/ai";
+const AI_ENDPOINT = "/api/ai";
 const SETTINGS_KEY = "fb_zwroty_settings_v2";
 const PIN_KEY = "fb_zwroty_pin";
 
