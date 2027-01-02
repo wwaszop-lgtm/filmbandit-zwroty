@@ -1,5 +1,5 @@
 // =========================================================================
-// ZWROTY v2 — FILMBANDIT.STUDIO (Supabase + Gemini AI + Motywy Dane FV)
+// ZWROTY v2 — FILMBANDIT.STUDIO (Supabase + Gemini AI + Cloudflare Pages)
 // =========================================================================
 const SUPABASE_URL = "https://jmnsdixlspqjkgnctxgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_gZeOOBP4n2Kj_eIbw-gzEA_H2tzaxT9";
@@ -24,7 +24,6 @@ const STATUS_LABELS = {
   zostaje: "Zostaje"
 };
 
-// Exact 8 themes from Dane FV
 const THEMES = [
   { id: "apple-light", name: "Apple Glass Jasny", light: true, metaColor: "#eef1f7", dots: ["#007aff", "#5856d6", "#ffffff"], palette: ["linear-gradient(135deg, #007aff, #5856d6)", "linear-gradient(135deg, #34c759, #00a86b)", "linear-gradient(135deg, #ff9500, #ff2d55)", "linear-gradient(135deg, #af52de, #5856d6)", "linear-gradient(135deg, #32ade6, #007aff)", "linear-gradient(135deg, #48484a, #2c2c2e)"] },
   { id: "studio-light", name: "Studio Papier Jasny", light: true, metaColor: "#f7f4ee", dots: ["#ea580c", "#0d9488", "#f7f4ee"], palette: ["linear-gradient(135deg, #ea580c, #c2410c)", "linear-gradient(135deg, #0d9488, #0f766e)", "linear-gradient(135deg, #2563eb, #1d4ed8)", "linear-gradient(135deg, #d97706, #b45309)", "linear-gradient(135deg, #7c3aed, #5b21b6)", "linear-gradient(135deg, #44403c, #1c1917)"] },
@@ -64,8 +63,12 @@ const state = {
   pendingFolderBlob: null,
   pendingFolderClearPhoto: false,
   currentFolderColor: THEMES[0].palette[0],
-  // Batch photos
+  // Batch photos & Burst camera
   batchItems: [],
+  burstPhotos: [],
+  burstStream: null,
+  burstTargetFolderId: "",
+  burstAppendToBatch: false,
   // Sharing
   currentShareUrl: "",
   receivedShareData: null,
@@ -75,6 +78,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
 
 // ==================== DROPDOWN MENUS MANAGER ====================
 function closeAllMenus() {
@@ -153,9 +157,9 @@ function safeFile(str) {
 
 function openModal(id) {
   closeAllMenus();
-  $(id).classList.add("open");
+  $(id)?.classList.add("open");
 }
-function closeModal(id) { $(id).classList.remove("open"); }
+function closeModal(id) { $(id)?.classList.remove("open"); }
 
 async function copyText(text, label = "Skopiowano") {
   if (!text) return;
@@ -224,7 +228,7 @@ async function uploadMedia(blob, folder) {
   return data.publicUrl;
 }
 
-// ==================== THEMES & SETTINGS (DANE FV) ====================
+// ==================== THEMES & SETTINGS ====================
 function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -240,6 +244,13 @@ function saveSettings() {
 
 function getCurrentThemeObj() {
   return THEMES.find((t) => t.id === state.settings.theme) || THEMES[0];
+}
+
+function getFolderColor(folder, fallbackIdx = 0) {
+  const palette = getCurrentThemeObj().palette;
+  if (folder?.color) return folder.color;
+  const idx = state.folders.findIndex((x) => sameId(x.id, folder?.id));
+  return palette[(idx >= 0 ? idx : fallbackIdx) % palette.length];
 }
 
 function applyTheme() {
@@ -261,6 +272,7 @@ function applyTheme() {
     root.style.removeProperty("--accent-2");
   }
   renderThemeCards();
+  renderFolders();
 }
 
 function applyGridDensity() {
@@ -304,11 +316,11 @@ async function checkAiStatus() {
       pill.textContent = "● Skaner AI aktywny (chroniony PIN-em)";
       pill.style.color = "#16a34a";
     } else {
-      pill.textContent = "● Brak klucza GEMINI_API_KEY na Netlify";
+      pill.textContent = "● Brak klucza GEMINI_API_KEY w Cloudflare Pages";
       pill.style.color = "#d97706";
     }
   } catch {
-    pill.textContent = "● Skaner AI działa po wdrożeniu na Netlify";
+    pill.textContent = "● Skaner AI działa po wdrożeniu na Cloudflare Pages";
     pill.style.color = "var(--text-secondary)";
   }
 }
@@ -386,7 +398,7 @@ async function loadProjects() {
     .map((p) => `<option value="${p.id}">${esc(p.name)}${p.client_name ? " (" + esc(p.client_name) + ")" : ""}</option>`)
     .join("");
 
-  if (!state.activeProjectId || !state.projects.some((p) => p.id === state.activeProjectId)) {
+  if (!state.activeProjectId || !state.projects.some((p) => sameId(p.id, state.activeProjectId))) {
     state.activeProjectId = state.projects[0]?.id || "";
   }
   sel.value = state.activeProjectId;
@@ -406,13 +418,7 @@ async function loadProjectData() {
     sb.from("items").select("*").eq("project_id", state.activeProjectId).order("sort_order", { ascending: true }).order("created_at", { ascending: false })
   ]);
 
-  if (folRes.error) {
-    if (String(folRes.error.message || "").includes("folders")) {
-      showToast("Uruchom skrypt supabase-update.sql w Supabase (tabele folders/shares)!", "err");
-    } else {
-      showToast("Błąd folderów: " + folRes.error.message, "err");
-    }
-  }
+  if (folRes.error) showToast("Błąd folderów: " + folRes.error.message, "err");
   if (recRes.error) showToast("Błąd paragonów: " + recRes.error.message, "err");
   if (itemRes.error) showToast("Błąd listy rzeczy: " + itemRes.error.message, "err");
 
@@ -420,12 +426,12 @@ async function loadProjectData() {
   state.receipts = recRes.data || [];
   state.items = itemRes.data || [];
 
-  if (state.activeFolderId && !state.folders.some((f) => f.id === state.activeFolderId)) {
+  if (state.activeFolderId && !state.folders.some((f) => sameId(f.id, state.activeFolderId))) {
     state.activeFolderId = "";
   }
-  const validIds = new Set(state.items.map((i) => i.id));
+  const validIds = new Set(state.items.map((i) => String(i.id)));
   state.selectedIds.forEach((id) => {
-    if (!validIds.has(id)) state.selectedIds.delete(id);
+    if (!validIds.has(String(id))) state.selectedIds.delete(id);
   });
 
   renderStats();
@@ -435,14 +441,51 @@ async function loadProjectData() {
   updateBulkBar();
 }
 
-function getActiveProject() { return state.projects.find((p) => p.id === state.activeProjectId); }
-function getFolderById(id) { return state.folders.find((f) => f.id === id); }
-function getReceiptById(id) { return state.receipts.find((r) => r.id === id); }
+function getActiveProject() { return state.projects.find((p) => sameId(p.id, state.activeProjectId)); }
+function getFolderById(id) { return state.folders.find((f) => sameId(f.id, id)); }
+function getReceiptById(id) { return state.receipts.find((r) => sameId(r.id, id)); }
+
+function getReceiptsForFolder(folderId) {
+  if (!folderId) return [];
+  const itemRecIds = new Set(
+    state.items
+      .filter((i) => sameId(i.folder_id, folderId) && i.receipt_id)
+      .map((i) => String(i.receipt_id))
+  );
+  return state.receipts.filter(
+    (r) => sameId(r.folder_id, folderId) || itemRecIds.has(String(r.id))
+  );
+}
+
+// ==================== ENTER / EXIT FOLDER ====================
+function enterFolder(folderId) {
+  state.activeFolderId = String(folderId || "");
+  state.search = "";
+  if ($("search-input")) $("search-input").value = "";
+  setStatusFilter("all", false);
+  state.selectMode = false;
+  state.selectedIds.clear();
+  setFolderReorderMode(false);
+  updateBulkBar();
+  renderStats();
+  renderFolders();
+  renderItems();
+}
+
+function exitFolder() {
+  state.activeFolderId = "";
+  state.selectMode = false;
+  state.selectedIds.clear();
+  updateBulkBar();
+  renderStats();
+  renderFolders();
+  renderItems();
+}
 
 // ==================== STATS & FOLDERS RENDERING ====================
 function renderStats() {
   const scopeItems = state.activeFolderId
-    ? state.items.filter((i) => i.folder_id === state.activeFolderId)
+    ? state.items.filter((i) => sameId(i.folder_id, state.activeFolderId))
     : state.items;
 
   let spent = 0, toReturn = 0, returned = 0, urgent = 0;
@@ -468,16 +511,41 @@ function renderStats() {
 function renderFolders() {
   const grid = $("folders-grid");
   const activeFolder = getFolderById(state.activeFolderId);
+  const banner = $("active-folder-banner");
+  const itemsSeg = $("segment-items");
+  const itemsTitle = $("items-section-title");
+  const unfiledOpt = $("filter-opt-unfiled");
 
   if (activeFolder) {
-    const fItems = state.items.filter((i) => i.folder_id === activeFolder.id);
+    const fItems = state.items.filter((i) => sameId(i.folder_id, activeFolder.id));
+    const fReceipts = getReceiptsForFolder(activeFolder.id);
     const sum = fItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
-    $("active-folder-banner").classList.remove("hidden");
+    const bg = getFolderColor(activeFolder);
+
+    banner.classList.remove("hidden");
+    banner.classList.add("in-folder-theme");
+    banner.style.setProperty("--active-folder-bg", bg);
+
+    itemsSeg.classList.add("in-folder-theme");
+    itemsSeg.style.setProperty("--active-folder-bg", bg);
+
     $("active-folder-title").textContent = `${activeFolder.icon || "📁"} ${activeFolder.name}`;
     $("active-folder-meta").textContent = `${fItems.length} rzeczy · ${fmtMoney(sum)}${activeFolder.notes ? " · " + activeFolder.notes : ""}`;
+    if ($("folder-receipts-count")) $("folder-receipts-count").textContent = String(fReceipts.length);
+    if (itemsTitle) itemsTitle.textContent = `${activeFolder.icon || "📁"} ${activeFolder.name} — rzeczy (${fItems.length})`;
+    if (unfiledOpt) unfiledOpt.classList.add("hidden");
+
     $("folders-section").classList.add("hidden");
   } else {
-    $("active-folder-banner").classList.add("hidden");
+    banner.classList.add("hidden");
+    banner.classList.remove("in-folder-theme");
+    banner.style.removeProperty("--active-folder-bg");
+
+    itemsSeg.classList.remove("in-folder-theme");
+    itemsSeg.style.removeProperty("--active-folder-bg");
+
+    if (itemsTitle) itemsTitle.textContent = "📦 Rzeczy i zwroty";
+    if (unfiledOpt) unfiledOpt.classList.remove("hidden");
     $("folders-section").classList.remove("hidden");
   }
 
@@ -485,17 +553,17 @@ function renderFolders() {
     grid.innerHTML = `
       <div class="empty-state" style="grid-column:1/-1;padding:18px 14px">
         <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Dodaj pierwszy kafelek (sklep / rekwizytornia)</div>
-        <div style="font-size:12.5px">Np. ZARA, IKEA, WFDIF, Kostiumy Janek — kliknij <b>+ Kafelek</b> wyżej.</div>
+        <div style="font-size:12.5px">Np. ZARA, CCC, IKEA, WFDIF — kliknij <b>+ Kafelek</b> wyżej.</div>
       </div>`;
     return;
   }
 
-  const palette = getCurrentThemeObj().palette;
   grid.innerHTML = state.folders
     .map((f, idx) => {
-      const fItems = state.items.filter((i) => i.folder_id === f.id);
+      const fItems = state.items.filter((i) => sameId(i.folder_id, f.id));
+      const fRecs = getReceiptsForFolder(f.id);
       const sum = fItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
-      const bg = f.color || palette[idx % palette.length];
+      const bg = getFolderColor(f, idx);
       const thumb = f.image_url ? `<img class="tile-thumb-bg" src="${esc(f.image_url)}" alt="" loading="lazy"/>` : "";
       const reorderControls = state.folderReorderMode
         ? `<div class="tile-reorder-bar">
@@ -509,7 +577,7 @@ function renderFolders() {
           ${thumb}<div class="tile-shine"></div>
           <div class="tile-top">
             <span class="tile-icon-pill">${esc(f.icon || "📁")}</span>
-            <span class="tile-mini-badge">${fItems.length} szt.</span>
+            <span class="tile-mini-badge">${fItems.length} szt.${fRecs.length ? " · 🧾" + fRecs.length : ""}</span>
           </div>
           <div class="tile-body">
             <div class="tile-name">${esc(f.name)}</div>
@@ -525,10 +593,7 @@ function renderFolders() {
     tile.addEventListener("click", (e) => {
       if (e.target.closest("[data-fmove]")) return;
       if (state.folderReorderMode) return;
-      state.activeFolderId = fid;
-      renderStats();
-      renderFolders();
-      renderItems();
+      enterFolder(fid);
     });
 
     if (state.folderReorderMode) {
@@ -543,9 +608,9 @@ function renderFolders() {
       tile.addEventListener("dragover", (e) => e.preventDefault());
       tile.addEventListener("drop", async (e) => {
         e.preventDefault();
-        if (!state.dragFolderId || state.dragFolderId === fid) return;
-        const fromIdx = state.folders.findIndex((x) => x.id === state.dragFolderId);
-        const toIdx = state.folders.findIndex((x) => x.id === fid);
+        if (!state.dragFolderId || sameId(state.dragFolderId, fid)) return;
+        const fromIdx = state.folders.findIndex((x) => sameId(x.id, state.dragFolderId));
+        const toIdx = state.folders.findIndex((x) => sameId(x.id, fid));
         if (fromIdx < 0 || toIdx < 0) return;
         const [moved] = state.folders.splice(fromIdx, 1);
         state.folders.splice(toIdx, 0, moved);
@@ -560,7 +625,7 @@ function renderFolders() {
       e.stopPropagation();
       const fid = btn.dataset.fmove;
       const dir = Number(btn.dataset.dir);
-      const idx = state.folders.findIndex((x) => x.id === fid);
+      const idx = state.folders.findIndex((x) => sameId(x.id, fid));
       const target = idx + dir;
       if (idx < 0 || target < 0 || target >= state.folders.length) return;
       const tmp = state.folders[idx];
@@ -627,7 +692,7 @@ function openFolderPicker(title, onPick) {
 }
 
 // ==================== STATUS FILTER DROPDOWN ====================
-function setStatusFilter(filterValue) {
+function setStatusFilter(filterValue, shouldRender = true) {
   state.filter = filterValue || "all";
   const items = $("status-filters")?.querySelectorAll(".menu-item[data-filter]") || [];
   let activeLabel = "Wszystkie";
@@ -645,14 +710,14 @@ function setStatusFilter(filterValue) {
     trigger.classList.toggle("is-urgent", state.filter === "urgent");
   }
   $("btn-reset-filter")?.classList.toggle("hidden", state.filter === "all");
-  renderItems();
+  if (shouldRender) renderItems();
 }
 
 // ==================== ITEMS LIST RENDERING + BULK + REORDER ====================
 function getFilteredItems() {
   const q = state.search.trim().toLowerCase();
   return state.items.filter((it) => {
-    if (state.activeFolderId && it.folder_id !== state.activeFolderId) return false;
+    if (state.activeFolderId && !sameId(it.folder_id, state.activeFolderId)) return false;
 
     const rec = getReceiptById(it.receipt_id);
     const fol = getFolderById(it.folder_id);
@@ -691,13 +756,21 @@ function getFilteredItems() {
 function renderItems() {
   const wrap = $("items-list");
   const filtered = getFilteredItems();
+  const activeFolder = getFolderById(state.activeFolderId);
 
   if (filtered.length === 0) {
-    wrap.innerHTML = `
+    wrap.innerHTML = activeFolder
+      ? `
+      <div class="empty-state">
+        <div class="big-ico">${esc(activeFolder.icon || "📁")}</div>
+        <div style="font-weight:800;margin-bottom:4px">Kafelek „${esc(activeFolder.name)}” jest pusty</div>
+        <div style="font-size:13px">Kliknij <b>➕ Dodaj rzeczy</b> u góry (seria z aparatu, galeria, paragon) albo przenieś tu rzeczy z projektu.</div>
+      </div>`
+      : `
       <div class="empty-state">
         <div class="big-ico">🎬</div>
         <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Brak rzeczy w tym widoku</div>
-        <div style="font-size:13px">Dodaj paragon, wrzuć hurtowo zdjęcia z telefonu albo zmień filtr.</div>
+        <div style="font-size:13px">Dodaj paragon, odpal serię z aparatu albo zmień filtr.</div>
       </div>`;
     return;
   }
@@ -707,7 +780,7 @@ function renderItems() {
       const rec = getReceiptById(it.receipt_id);
       const fol = getFolderById(it.folder_id);
       const dl = it.return_deadline || rec?.return_deadline;
-      const isSelected = state.selectedIds.has(it.id);
+      const isSelected = state.selectedIds.has(String(it.id));
       const thumb = it.image_url
         ? `<img src="${esc(it.image_url)}" loading="lazy" alt="" />`
         : it.category === "obuwie"
@@ -717,7 +790,7 @@ function renderItems() {
         : "👕";
       const total = Number(it.price || 0) * Number(it.quantity || 1);
       const metaParts = [
-        fol ? `${fol.icon || "📁"} ${fol.name}` : null,
+        !activeFolder && fol ? `${fol.icon || "📁"} ${fol.name}` : null,
         rec?.store_name ? `🏬 ${rec.store_name}` : null,
         it.color || null,
         it.size ? `rozm. ${it.size}` : null,
@@ -754,7 +827,7 @@ function renderItems() {
     .join("");
 
   wrap.querySelectorAll(".item-card").forEach((card) => {
-    const id = card.dataset.itemId;
+    const id = String(card.dataset.itemId);
     card.addEventListener("click", (e) => {
       if (e.target.closest("[data-imove]")) return;
       if (state.selectMode) {
@@ -780,7 +853,7 @@ function renderItems() {
       card.addEventListener("dragover", (e) => e.preventDefault());
       card.addEventListener("drop", async (e) => {
         e.preventDefault();
-        if (!state.dragItemId || state.dragItemId === id) return;
+        if (!state.dragItemId || sameId(state.dragItemId, id)) return;
         await moveItemInMasterList(state.dragItemId, id);
       });
     }
@@ -792,7 +865,7 @@ function renderItems() {
       const id = btn.dataset.imove;
       const dir = Number(btn.dataset.dir);
       const vis = getFilteredItems();
-      const idx = vis.findIndex((x) => x.id === id);
+      const idx = vis.findIndex((x) => sameId(x.id, id));
       const target = vis[idx + dir];
       if (!target) return;
       await moveItemInMasterList(id, target.id);
@@ -801,8 +874,8 @@ function renderItems() {
 }
 
 async function moveItemInMasterList(sourceId, targetId) {
-  const fromIdx = state.items.findIndex((x) => x.id === sourceId);
-  const toIdx = state.items.findIndex((x) => x.id === targetId);
+  const fromIdx = state.items.findIndex((x) => sameId(x.id, sourceId));
+  const toIdx = state.items.findIndex((x) => sameId(x.id, targetId));
   if (fromIdx < 0 || toIdx < 0) return;
   const [moved] = state.items.splice(fromIdx, 1);
   state.items.splice(toIdx, 0, moved);
@@ -819,14 +892,143 @@ async function moveItemInMasterList(sourceId, targetId) {
 function updateBulkBar() {
   const bar = $("bulk-bar");
   const count = state.selectedIds.size;
+  const vis = getFilteredItems();
+  const allSelected = vis.length > 0 && vis.every((i) => state.selectedIds.has(String(i.id)));
+
   $("bulk-count-label").textContent = `Zaznaczono: ${count}`;
-  bar.classList.toggle("open", state.selectMode && count > 0);
+  if ($("btn-bulk-select-all")) {
+    $("btn-bulk-select-all").textContent = allSelected ? "Odznacz" : "Wszystkie";
+  }
+  bar.classList.toggle("open", state.selectMode);
   $("btn-toggle-select")?.classList.toggle("active-toggle", state.selectMode);
+
+  ["btn-bulk-move", "btn-bulk-status", "btn-bulk-share", "btn-bulk-delete"].forEach((id) => {
+    const b = $(id);
+    if (b) b.disabled = count === 0;
+  });
+}
+
+// ==================== FOLDER RECEIPTS MODAL ====================
+function openFolderReceiptsModal() {
+  const fol = getFolderById(state.activeFolderId);
+  if (!fol) return;
+  $("folder-receipts-title").textContent = `🧾 Paragony — ${fol.icon || "📁"} ${fol.name}`;
+  renderFolderReceiptsList();
+  openModal("modal-folder-receipts");
+}
+
+function renderFolderReceiptsList() {
+  const wrap = $("folder-receipts-list");
+  const fol = getFolderById(state.activeFolderId);
+  if (!wrap || !fol) return;
+
+  const list = getReceiptsForFolder(fol.id);
+  if (list.length === 0) {
+    wrap.innerHTML = `
+      <div class="empty-state" style="padding:20px 12px">
+        <div class="big-ico">🧾</div>
+        <div style="font-weight:800;margin-bottom:4px">Brak paragonów w „${esc(fol.name)}”</div>
+        <div style="font-size:12.5px">Zeskanuj paragon AI, dodaj ręcznie albo kliknij <b>🔗 Podepnij</b>, żeby przypiąć już istniejący kwit.</div>
+      </div>`;
+    return;
+  }
+
+  wrap.innerHTML = list
+    .map((r) => {
+      const count = state.items.filter((i) => sameId(i.receipt_id, r.id)).length;
+      const isDirect = sameId(r.folder_id, fol.id);
+      return `
+        <div class="card" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div>
+              <div style="font-weight:800;font-size:15px">${esc(r.store_name)}</div>
+              <div style="font-size:12px;color:var(--text-secondary)">
+                ${r.document_type === "faktura" ? "FV" : "Paragon"}${r.document_number ? " #" + esc(r.document_number) : ""} · ${r.purchase_date || ""} · ${count} poz.
+              </div>
+            </div>
+            <div style="font-weight:900;font-size:14.5px">${fmtMoney(r.total_amount)}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+            ${deadlineBadgeHTML(r.return_deadline, "do_zwrotu")}
+            ${!isDirect ? `<span class="badge dl-ok">przez przypisaną rzecz</span>` : ""}
+          </div>
+          <div class="btn-row" style="margin-top:9px">
+            ${r.image_url ? `<button type="button" class="btn-amber btn-sm" style="flex:1" data-fr-view="${r.id}">🧾 Pokaż kwit</button>` : ""}
+            <button type="button" class="btn-secondary btn-sm" data-fr-edit="${r.id}">✏️ Edytuj</button>
+            ${isDirect ? `<button type="button" class="btn-secondary btn-sm" data-fr-unlink="${r.id}" title="Odepnij od kafelka">Odepnij</button>` : ""}
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  wrap.querySelectorAll("[data-fr-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = getReceiptById(btn.dataset.frView);
+      if (r?.image_url) openImageViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
+    });
+  });
+  wrap.querySelectorAll("[data-fr-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = getReceiptById(btn.dataset.frEdit);
+      closeModal("modal-folder-receipts");
+      if (r) openEditReceiptModal(r);
+    });
+  });
+  wrap.querySelectorAll("[data-fr-unlink]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const { error } = await sb.from("receipts").update({ folder_id: null }).eq("id", btn.dataset.frUnlink);
+      if (error) return showToast(error.message, "err");
+      showToast("Odpięto paragon od kafelka", "ok");
+      await loadProjectData();
+      renderFolderReceiptsList();
+    });
+  });
+}
+
+function openAttachExistingReceiptPicker() {
+  const fol = getFolderById(state.activeFolderId);
+  if (!fol) return;
+  const available = state.receipts.filter((r) => !sameId(r.folder_id, fol.id));
+  if (available.length === 0) {
+    return showToast("Wszystkie paragony w projekcie są już przypisane do tego kafelka (lub brak paragonów).", "err");
+  }
+  closeModal("modal-folder-receipts");
+  $("bulk-modal-title").textContent = `🔗 Podepnij paragon do „${fol.name}”`;
+  $("bulk-modal-body").innerHTML = `
+    <div class="btn-row" style="flex-direction:column">
+      ${available
+        .map((r) => {
+          const curFol = getFolderById(r.folder_id);
+          return `<button type="button" class="btn-secondary" data-attach-rec="${r.id}">
+            🧾 ${esc(r.store_name)} · ${r.purchase_date || ""} (${fmtMoney(r.total_amount)})${curFol ? " · obecnie: " + esc(curFol.name) : ""}
+          </button>`;
+        })
+        .join("")}
+    </div>`;
+  $("bulk-modal-body").querySelectorAll("[data-attach-rec]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const recId = btn.dataset.attachRec;
+      const { error } = await sb.from("receipts").update({ folder_id: fol.id }).eq("id", recId);
+      if (error) {
+        if (String(error.message || "").includes("folder_id")) {
+          showToast("Uruchom najpierw 1 linijkę SQL (ALTER TABLE receipts ADD COLUMN folder_id) w Supabase!", "err");
+        } else {
+          showToast("Błąd: " + error.message, "err");
+        }
+        return;
+      }
+      closeModal("modal-bulk-action");
+      showToast(`Podpięto paragon do „${fol.name}”!`, "ok");
+      await loadProjectData();
+      openFolderReceiptsModal();
+    });
+  });
+  openModal("modal-bulk-action");
 }
 
 // ==================== DETAIL MODAL (READ VIEW + QUICK ACTIONS) ====================
 function openDetailModal(itemId) {
-  const it = state.items.find((x) => x.id === itemId);
+  const it = state.items.find((x) => sameId(x.id, itemId));
   if (!it) return;
   state.currentDetailItemId = it.id;
 
@@ -882,6 +1084,20 @@ function openImageViewer(url, title) {
   $("image-viewer-title").textContent = title || "Podgląd";
   $("image-viewer-img").src = url;
   $("image-viewer").classList.add("open");
+}
+
+// ==================== PROJECT CREATE / EDIT MODAL ====================
+function openProjectModal(project = null) {
+  $("project-modal-title").textContent = project ? "Edytuj projekt" : "Nowy projekt / produkcja";
+  $("proj-id").value = project?.id || "";
+  $("proj-name").value = project?.name || "";
+  $("proj-client").value = project?.client_name || "";
+  $("proj-dept").value = project?.department || "kostiumy";
+  $("proj-days").value = project?.default_return_days || 30;
+  $("proj-budget").value = project?.budget ?? "";
+  $("btn-save-project").textContent = project ? "💾 Zapisz zmiany" : "Utwórz projekt";
+  $("btn-delete-project").classList.toggle("hidden", !project);
+  openModal("modal-project");
 }
 
 // ==================== FOLDER CREATE / EDIT MODAL ====================
@@ -942,6 +1158,163 @@ function populateFolderDropdown(selectEl, selectedId = "") {
   selectEl.value = selectedId || "";
 }
 
+// ==================== BURST CAMERA (SERIA 10-20 ZDJĘĆ POD RZĄD) ====================
+async function openBurstCamera(targetFolderId = "", appendToBatch = false) {
+  closeAllMenus();
+  state.burstTargetFolderId = String(targetFolderId || state.activeFolderId || "");
+  state.burstAppendToBatch = !!appendToBatch;
+  state.burstPhotos = [];
+
+  const fol = getFolderById(state.burstTargetFolderId);
+  $("burst-folder-badge").textContent = fol ? `${fol.icon || "📁"} ${fol.name}` : "📁 Bez folderu";
+  renderBurstThumbs();
+
+  $("burst-fallback").classList.add("hidden");
+  $("modal-camera-burst").classList.add("open");
+
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Brak obsługi kamery w przeglądarce");
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      },
+      audio: false
+    });
+    state.burstStream = stream;
+    const video = $("burst-video");
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+  } catch {
+    $("burst-fallback").classList.remove("hidden");
+  }
+}
+
+function stopBurstCamera() {
+  if (state.burstStream) {
+    state.burstStream.getTracks().forEach((t) => t.stop());
+    state.burstStream = null;
+  }
+  const video = $("burst-video");
+  if (video) video.srcObject = null;
+  $("modal-camera-burst").classList.remove("open");
+}
+
+function renderBurstThumbs() {
+  const count = state.burstPhotos.length;
+  $("burst-count-badge").textContent = `📸 ${count} szt.`;
+  const doneBtn = $("btn-burst-done");
+  doneBtn.textContent = `Gotowe (${count}) →`;
+  doneBtn.disabled = count === 0;
+
+  const wrap = $("burst-thumbs");
+  if (count === 0) {
+    wrap.innerHTML = `<span style="font-size:12px;color:rgba(255,255,255,0.55)">Klikaj spust — możesz zrobić 10–20 zdjęć pod rząd…</span>`;
+    return;
+  }
+
+  wrap.innerHTML = state.burstPhotos
+    .map(
+      (p) => `
+      <div class="burst-thumb-wrap">
+        <img src="${p.dataUrl}" alt="" />
+        <button type="button" class="burst-thumb-del" data-burst-del="${p.id}">×</button>
+      </div>`
+    )
+    .join("");
+
+  wrap.querySelectorAll("[data-burst-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.burstPhotos = state.burstPhotos.filter((x) => x.id !== btn.dataset.burstDel);
+      renderBurstThumbs();
+    });
+  });
+
+  wrap.scrollLeft = wrap.scrollWidth;
+}
+
+function captureBurstFrame() {
+  const video = $("burst-video");
+  if (!state.burstStream || !video || video.readyState < 2 || !video.videoWidth) {
+    $("input-burst-fallback").value = "";
+    $("input-burst-fallback").click();
+    return;
+  }
+
+  const flash = $("burst-flash");
+  flash.classList.add("flash");
+  setTimeout(() => flash.classList.remove("flash"), 140);
+
+  let width = video.videoWidth;
+  let height = video.videoHeight;
+  const maxDim = 1000;
+  if (width > maxDim || height > maxDim) {
+    if (width > height) {
+      height = Math.round((height * maxDim) / width);
+      width = maxDim;
+    } else {
+      width = Math.round((width * maxDim) / height);
+      height = maxDim;
+    }
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, width, height);
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+  const base64 = dataUrl.split(",")[1];
+  canvas.toBlob(
+    (blob) => {
+      if (!blob) return;
+      state.burstPhotos.push({
+        id: "cam_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        blob,
+        base64,
+        dataUrl
+      });
+      renderBurstThumbs();
+    },
+    "image/jpeg",
+    0.78
+  );
+}
+
+function finishBurstToBatch() {
+  const photos = [...state.burstPhotos];
+  const folderId = state.burstTargetFolderId;
+  const append = state.burstAppendToBatch;
+  stopBurstCamera();
+  state.burstPhotos = [];
+
+  if (!append) state.batchItems = [];
+  const startNum = state.batchItems.length;
+  const fol = getFolderById(folderId);
+
+  photos.forEach((p, idx) => {
+    state.batchItems.push({
+      id: "b_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+      blob: p.blob,
+      base64: p.base64,
+      dataUrl: p.dataUrl,
+      name: `${fol ? fol.name : "Rzecz"} #${String(startNum + idx + 1).padStart(2, "0")}`,
+      price: Number($("batch-price")?.value || 0),
+      category: $("batch-category")?.value || "odzież",
+      color: "",
+      size: "",
+      ean: "",
+      tags: [],
+      notes: $("batch-common-note")?.value.trim() || ""
+    });
+  });
+
+  openBatchModal(folderId);
+  showToast(`Zrobiono ${photos.length} zdjęć — opisz AI albo zapisz od razu!`, "ok");
+}
+
 // ==================== BATCH PHOTO IMPORT + BULK DESCRIBE & ORGANIZE ====================
 function openBatchModal(prefillFolderId = "") {
   populateFolderDropdown($("batch-folder-select"), prefillFolderId || state.activeFolderId || "");
@@ -985,7 +1358,7 @@ function renderBatchList() {
   $("batch-count-title").textContent = `Wybrane zdjęcia (${state.batchItems.length})`;
   const wrap = $("batch-list");
   if (state.batchItems.length === 0) {
-    wrap.innerHTML = `<div style="text-align:center;padding:22px;color:var(--text-secondary);font-size:13px">Kliknij <b>+ Dorzuć zdjęcia</b>, żeby wybrać hurtowo fotki z galerii telefonu.</div>`;
+    wrap.innerHTML = `<div style="text-align:center;padding:22px;color:var(--text-secondary);font-size:13px">Kliknij <b>📷 Seria aparatem</b> lub <b>+ Z galerii</b>, żeby dodać zdjęcia.</div>`;
     return;
   }
 
@@ -1161,7 +1534,7 @@ async function saveBatchItemsToCloud() {
   }
 }
 
-// ==================== RECEIPTS LIST & SCANNER ====================
+// ==================== RECEIPTS LIST, SCANNER & EDIT ====================
 function renderReceipts() {
   const wrap = $("receipts-list");
   if (state.receipts.length === 0) {
@@ -1169,15 +1542,16 @@ function renderReceipts() {
       <div class="empty-state">
         <div class="big-ico">🧾</div>
         <div style="font-weight:800;color:var(--text-primary);margin-bottom:4px">Brak paragonów</div>
-        <div style="font-size:13px">Wejdź w <b>➕ Dodaj</b> i zeskanuj pierwszy paragon albo fakturę.</div>
+        <div style="font-size:13px">Wejdź w kafelek albo w <b>➕ Dodaj</b> i zeskanuj pierwszy paragon.</div>
       </div>`;
     return;
   }
 
   wrap.innerHTML = state.receipts
     .map((r) => {
-      const count = state.items.filter((i) => i.receipt_id === r.id).length;
-      const openCount = state.items.filter((i) => i.receipt_id === r.id && i.status !== "zwrocone" && i.status !== "zostaje").length;
+      const fol = getFolderById(r.folder_id);
+      const count = state.items.filter((i) => sameId(i.receipt_id, r.id)).length;
+      const openCount = state.items.filter((i) => sameId(i.receipt_id, r.id) && i.status !== "zwrocone" && i.status !== "zostaje").length;
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -1190,11 +1564,13 @@ function renderReceipts() {
             <div style="font-weight:900;font-size:15px">${fmtMoney(r.total_amount)}</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
+            ${fol ? `<span class="badge dl-ok">${esc((fol.icon || "📁") + " " + fol.name)}</span>` : `<span class="badge dl-soon">Bez kafelka</span>`}
             ${openCount > 0 ? deadlineBadgeHTML(r.return_deadline, "do_zwrotu") : `<span class="badge st-zwrocone">Rozliczone</span>`}
             ${r.notes ? `<span class="badge dl-ok">${esc(r.notes)}</span>` : ""}
           </div>
           <div class="btn-row" style="margin-top:10px">
             ${r.image_url ? `<button class="btn-amber btn-sm" style="flex:1" data-view-rec="${r.id}">🧾 Pokaż kwit</button>` : ""}
+            <button class="btn-secondary btn-sm" data-edit-rec="${r.id}">✏️ Edytuj / Kafelek</button>
             <button class="btn-secondary btn-sm" data-filter-rec="${r.id}">Rzeczy (${count})</button>
             <button class="btn-danger btn-sm" data-del-rec="${r.id}">Usuń</button>
           </div>
@@ -1206,6 +1582,13 @@ function renderReceipts() {
     btn.addEventListener("click", () => {
       const r = getReceiptById(btn.dataset.viewRec);
       if (r?.image_url) openImageViewer(r.image_url, `${r.store_name} · ${r.purchase_date || ""}`);
+    });
+  });
+
+  wrap.querySelectorAll("[data-edit-rec]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = getReceiptById(btn.dataset.editRec);
+      if (r) openEditReceiptModal(r);
     });
   });
 
@@ -1260,6 +1643,10 @@ async function handleReceiptPhotoSelected(file, useAI) {
   state.pendingReceiptRawAi = null;
 
   openModal("modal-receipt-review");
+  $("rec-edit-id").value = "";
+  $("rec-scan-items-section").classList.remove("hidden");
+  $("rec-edit-sync-items-wrap").classList.add("hidden");
+  $("btn-save-receipt").textContent = "💾 Zapisz paragon i pozycje";
   $("receipt-modal-title").textContent = useAI ? "🧾 Skan paragonu AI" : "✍️ Nowy paragon";
   $("form-receipt-save").classList.add("hidden");
   $("receipt-review-loader").classList.remove("hidden");
@@ -1273,8 +1660,9 @@ async function handleReceiptPhotoSelected(file, useAI) {
     $("rec-manual-photo-row").classList.add("hidden");
 
     const projDays = getActiveProject()?.default_return_days || 30;
+    const activeFol = getFolderById(state.activeFolderId);
     let parsed = {
-      store_name: "",
+      store_name: activeFol?.name || "",
       purchase_date: todayISO(),
       document_type: "paragon",
       document_number: "",
@@ -1290,7 +1678,7 @@ async function handleReceiptPhotoSelected(file, useAI) {
       state.pendingReceiptRawAi = parsed;
     }
 
-    $("rec-store").value = parsed.store_name || "";
+    $("rec-store").value = parsed.store_name || activeFol?.name || "";
     $("rec-type").value = parsed.document_type === "faktura" ? "faktura" : "paragon";
     const pDate = parsed.purchase_date || todayISO();
     $("rec-date").value = pDate;
@@ -1299,10 +1687,10 @@ async function handleReceiptPhotoSelected(file, useAI) {
     $("rec-number").value = parsed.document_number || "";
     $("rec-notes").value = "";
 
-    const matchedFol = state.folders.find(
+    const matchedFol = activeFol || state.folders.find(
       (f) => parsed.store_name && f.name.toLowerCase() === parsed.store_name.toLowerCase()
     );
-    populateFolderDropdown($("rec-folder-select"), matchedFol?.id || state.activeFolderId || "");
+    populateFolderDropdown($("rec-folder-select"), matchedFol?.id || "");
     if (parsed.store_name && !matchedFol) {
       const opt = document.createElement("option");
       opt.value = "__AUTO_CREATE__";
@@ -1328,12 +1716,18 @@ function openManualReceiptModal() {
   state.pendingReceiptBlob = null;
   state.pendingReceiptRawAi = null;
   const projDays = getActiveProject()?.default_return_days || 30;
+  const activeFol = getFolderById(state.activeFolderId);
+
+  $("rec-edit-id").value = "";
+  $("rec-scan-items-section").classList.remove("hidden");
+  $("rec-edit-sync-items-wrap").classList.add("hidden");
+  $("btn-save-receipt").textContent = "💾 Zapisz paragon i pozycje";
   $("receipt-modal-title").textContent = "✍️ Nowy paragon (ręcznie)";
   $("receipt-review-loader").classList.add("hidden");
   $("form-receipt-save").classList.remove("hidden");
   $("rec-preview-wrap").classList.add("hidden");
   $("rec-manual-photo-row").classList.remove("hidden");
-  $("rec-store").value = "";
+  $("rec-store").value = activeFol?.name || "";
   $("rec-type").value = "paragon";
   $("rec-date").value = todayISO();
   $("rec-deadline").value = addDaysISO(todayISO(), projDays);
@@ -1343,6 +1737,39 @@ function openManualReceiptModal() {
   populateFolderDropdown($("rec-folder-select"), state.activeFolderId || "");
   $("scan-items-container").innerHTML = "";
   addScanItemRow({ name: "", price: 0, quantity: 1 });
+  openModal("modal-receipt-review");
+}
+
+function openEditReceiptModal(rec) {
+  if (!rec) return;
+  state.pendingReceiptBlob = null;
+  state.pendingReceiptRawAi = null;
+
+  $("rec-edit-id").value = rec.id;
+  $("rec-scan-items-section").classList.add("hidden");
+  $("rec-edit-sync-items-wrap").classList.remove("hidden");
+  $("rec-edit-sync-items").checked = true;
+  $("btn-save-receipt").textContent = "💾 Zapisz zmiany paragonu";
+  $("receipt-modal-title").textContent = "✏️ Edytuj paragon / kafelek";
+  $("receipt-review-loader").classList.add("hidden");
+  $("form-receipt-save").classList.remove("hidden");
+  $("rec-manual-photo-row").classList.remove("hidden");
+
+  if (rec.image_url) {
+    $("rec-preview-img").src = rec.image_url;
+    $("rec-preview-wrap").classList.remove("hidden");
+  } else {
+    $("rec-preview-wrap").classList.add("hidden");
+  }
+
+  $("rec-store").value = rec.store_name || "";
+  $("rec-type").value = rec.document_type === "faktura" ? "faktura" : "paragon";
+  $("rec-date").value = rec.purchase_date || "";
+  $("rec-deadline").value = rec.return_deadline || "";
+  $("rec-total").value = rec.total_amount ?? 0;
+  $("rec-number").value = rec.document_number || "";
+  $("rec-notes").value = rec.notes || "";
+  populateFolderDropdown($("rec-folder-select"), rec.folder_id || "");
   openModal("modal-receipt-review");
 }
 
@@ -1438,7 +1865,7 @@ async function handleItemPhotoSelected(file) {
   }
 }
 
-// ==================== IMPROVED AI VISUAL SEARCH (WITH "SZCZEGÓŁY") ====================
+// ==================== AI VISUAL SEARCH ====================
 async function handleFindPhotoSelected(file) {
   if (!file) return;
   const out = $("find-results");
@@ -1486,7 +1913,7 @@ async function handleFindPhotoSelected(file) {
     } else {
       html += matches
         .map((m) => {
-          const it = state.items.find((x) => x.id === m.item_id);
+          const it = state.items.find((x) => sameId(x.id, m.item_id));
           if (!it) return "";
           const rec = getReceiptById(it.receipt_id);
           const fol = getFolderById(it.folder_id);
@@ -1546,7 +1973,7 @@ async function handleFindPhotoSelected(file) {
     );
     out.querySelectorAll("[data-match-edit]").forEach((b) =>
       b.addEventListener("click", () => {
-        const it = state.items.find((x) => x.id === b.dataset.matchEdit);
+        const it = state.items.find((x) => sameId(x.id, b.dataset.matchEdit));
         if (it) openItemModal(it);
       })
     );
@@ -1575,11 +2002,7 @@ async function createCloudShare({ title, shareType, folders = [], receipts = [],
   });
 
   if (error) {
-    if (String(error.message || "").includes("shares")) {
-      showToast("Uruchom supabase-update.sql w Supabase, aby włączyć wysyłanie pakietów!", "err");
-    } else {
-      showToast("Błąd udostępniania: " + error.message, "err");
-    }
+    showToast("Błąd udostępniania: " + error.message, "err");
     return;
   }
 
@@ -1603,7 +2026,7 @@ async function createCloudShare({ title, shareType, folders = [], receipts = [],
 }
 
 async function shareSingleItem(itemId) {
-  const it = state.items.find((x) => x.id === itemId);
+  const it = state.items.find((x) => sameId(x.id, itemId));
   if (!it) return;
   const fol = it.folder_id ? [getFolderById(it.folder_id)].filter(Boolean) : [];
   const rec = it.receipt_id ? [getReceiptById(it.receipt_id)].filter(Boolean) : [];
@@ -1617,15 +2040,15 @@ async function shareSingleItem(itemId) {
 }
 
 async function shareSelectedItems() {
-  const list = state.items.filter((i) => state.selectedIds.has(i.id));
+  const list = state.items.filter((i) => state.selectedIds.has(String(i.id)));
   if (!list.length) return;
-  const folIds = new Set(list.map((i) => i.folder_id).filter(Boolean));
-  const recIds = new Set(list.map((i) => i.receipt_id).filter(Boolean));
+  const folIds = new Set(list.map((i) => i.folder_id).filter(Boolean).map(String));
+  const recIds = new Set(list.map((i) => i.receipt_id).filter(Boolean).map(String));
   await createCloudShare({
     title: `Pakiet rzeczy (${list.length} szt.)`,
     shareType: "items",
-    folders: state.folders.filter((f) => folIds.has(f.id)),
-    receipts: state.receipts.filter((r) => recIds.has(r.id)),
+    folders: state.folders.filter((f) => folIds.has(String(f.id))),
+    receipts: state.receipts.filter((r) => recIds.has(String(r.id))),
     items: list
   });
 }
@@ -1633,13 +2056,13 @@ async function shareSelectedItems() {
 async function shareFolder(folderId) {
   const fol = getFolderById(folderId);
   if (!fol) return;
-  const fItems = state.items.filter((i) => i.folder_id === folderId);
-  const recIds = new Set(fItems.map((i) => i.receipt_id).filter(Boolean));
+  const fItems = state.items.filter((i) => sameId(i.folder_id, folderId));
+  const fReceipts = getReceiptsForFolder(folderId);
   await createCloudShare({
     title: `Folder: ${fol.name}`,
     shareType: "folder",
     folders: [fol],
-    receipts: state.receipts.filter((r) => recIds.has(r.id)),
+    receipts: fReceipts,
     items: fItems
   });
 }
@@ -1731,21 +2154,19 @@ async function importPayloadIntoSupabase(payload, createNewProject) {
 
   const receiptMap = {};
   for (const r of payload.receipts || []) {
-    const { data: nr, error: rErr } = await sb
-      .from("receipts")
-      .insert({
-        project_id: targetProjectId,
-        store_name: r.store_name || "Sklep",
-        purchase_date: r.purchase_date || todayISO(),
-        return_deadline: r.return_deadline || null,
-        total_amount: Number(r.total_amount || 0),
-        document_type: r.document_type || "paragon",
-        document_number: r.document_number || null,
-        image_url: r.image_url || null,
-        notes: r.notes || null
-      })
-      .select()
-      .single();
+    const recIns = {
+      project_id: targetProjectId,
+      folder_id: r.folder_id ? folderMap[r.folder_id] || null : null,
+      store_name: r.store_name || "Sklep",
+      purchase_date: r.purchase_date || todayISO(),
+      return_deadline: r.return_deadline || null,
+      total_amount: Number(r.total_amount || 0),
+      document_type: r.document_type || "paragon",
+      document_number: r.document_number || null,
+      image_url: r.image_url || null,
+      notes: r.notes || null
+    };
+    const { data: nr, error: rErr } = await sb.from("receipts").insert(recIns).select().single();
     if (!rErr && nr) receiptMap[r.id] = nr.id;
   }
 
@@ -2206,22 +2627,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Project select, create, share
+  // Project select, create, edit, delete, share
   $("project-select").addEventListener("change", async (e) => {
     state.activeProjectId = e.target.value;
     state.activeFolderId = "";
     state.selectedIds.clear();
+    state.selectMode = false;
     setFolderReorderMode(false);
     setItemReorderMode(false);
     localStorage.setItem("fb_zwroty_project_id", state.activeProjectId);
     await loadProjectData();
   });
 
-  $("btn-new-project").addEventListener("click", () => openModal("modal-project"));
+  $("btn-new-project").addEventListener("click", () => openProjectModal(null));
+  $("btn-edit-project")?.addEventListener("click", () => {
+    const p = getActiveProject();
+    if (p) openProjectModal(p);
+  });
   $("btn-share-project").addEventListener("click", shareEntireProject);
 
   $("form-project").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const editId = $("proj-id").value;
     const payload = {
       name: $("proj-name").value.trim(),
       client_name: $("proj-client").value.trim() || null,
@@ -2229,14 +2656,37 @@ document.addEventListener("DOMContentLoaded", async () => {
       default_return_days: Number($("proj-days").value || 30),
       budget: $("proj-budget").value ? Number($("proj-budget").value) : null
     };
-    const { data, error } = await sb.from("projects").insert(payload).select().single();
-    if (error) return showToast("Błąd: " + error.message, "err");
-    state.activeProjectId = data.id;
+
+    if (editId) {
+      const { error } = await sb.from("projects").update(payload).eq("id", editId);
+      if (error) return showToast("Błąd: " + error.message, "err");
+      closeModal("modal-project");
+      showToast(`Zapisano projekt „${payload.name}”`, "ok");
+      await loadProjects();
+    } else {
+      const { data, error } = await sb.from("projects").insert(payload).select().single();
+      if (error) return showToast("Błąd: " + error.message, "err");
+      state.activeProjectId = data.id;
+      state.activeFolderId = "";
+      localStorage.setItem("fb_zwroty_project_id", data.id);
+      closeModal("modal-project");
+      $("form-project").reset();
+      showToast(`Utworzono projekt „${data.name}”`, "ok");
+      await loadProjects();
+    }
+  });
+
+  $("btn-delete-project")?.addEventListener("click", async () => {
+    const editId = $("proj-id").value;
+    const proj = getActiveProject();
+    if (!editId || !confirm(`Usunąć projekt „${proj?.name || ""}” z listy?`)) return;
+    const { error } = await sb.from("projects").update({ archived: true }).eq("id", editId);
+    if (error) return showToast("Błąd usuwania: " + error.message, "err");
+    state.activeProjectId = "";
     state.activeFolderId = "";
-    localStorage.setItem("fb_zwroty_project_id", data.id);
+    localStorage.removeItem("fb_zwroty_project_id");
     closeModal("modal-project");
-    $("form-project").reset();
-    showToast(`Utworzono projekt "${data.name}"`, "ok");
+    showToast("Projekt usunięty z listy", "ok");
     await loadProjects();
   });
 
@@ -2264,12 +2714,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  $("btn-exit-folder").addEventListener("click", () => {
-    state.activeFolderId = "";
-    renderStats();
-    renderFolders();
-    renderItems();
-  });
+  $("btn-exit-folder").addEventListener("click", exitFolder);
 
   $("btn-folder-edit").addEventListener("click", () => {
     const f = getFolderById(state.activeFolderId);
@@ -2278,12 +2723,36 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-folder-share").addEventListener("click", () => {
     if (state.activeFolderId) shareFolder(state.activeFolderId);
   });
-  $("btn-folder-batch-photos").addEventListener("click", () => {
+
+  // Active folder main actions: Dodaj rzeczy + Paragony
+  $("btn-folder-burst-camera")?.addEventListener("click", () => openBurstCamera(state.activeFolderId, false));
+  $("btn-folder-batch-photos")?.addEventListener("click", () => {
     state.batchItems = [];
     openBatchModal(state.activeFolderId);
     $("input-batch-photos").value = "";
     $("input-batch-photos").click();
   });
+  $("btn-folder-add-item")?.addEventListener("click", () => openItemModal(null));
+  $("btn-folder-scan-receipt")?.addEventListener("click", () => {
+    requirePin(() => {
+      $("input-receipt-photo").value = "";
+      $("input-receipt-photo").click();
+    });
+  });
+
+  $("btn-folder-receipts")?.addEventListener("click", openFolderReceiptsModal);
+  $("btn-fr-scan-ai")?.addEventListener("click", () => {
+    closeModal("modal-folder-receipts");
+    requirePin(() => {
+      $("input-receipt-photo").value = "";
+      $("input-receipt-photo").click();
+    });
+  });
+  $("btn-fr-manual")?.addEventListener("click", () => {
+    closeModal("modal-folder-receipts");
+    openManualReceiptModal();
+  });
+  $("btn-fr-attach-existing")?.addEventListener("click", openAttachExistingReceiptPicker);
 
   $("btn-folder-pick-photo").addEventListener("click", () => {
     $("input-folder-photo").value = "";
@@ -2347,13 +2816,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!editId || !confirm("Usunąć ten kafelek? (Rzeczy ze środka zostaną w projekcie jako 'Bez folderu')")) return;
     const { error } = await sb.from("folders").delete().eq("id", editId);
     if (error) return showToast(error.message, "err");
-    if (state.activeFolderId === editId) state.activeFolderId = "";
+    if (sameId(state.activeFolderId, editId)) state.activeFolderId = "";
     closeModal("modal-folder");
     showToast("Kafelek usunięty", "ok");
     await loadProjectData();
   });
 
-  // Bulk select & item reorder toggles
+  // Bulk select, select all & item reorder toggles
   $("btn-toggle-select").addEventListener("click", () => {
     state.selectMode = !state.selectMode;
     if (state.selectMode) {
@@ -2368,14 +2837,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateBulkBar();
   });
 
+  $("btn-select-all-items")?.addEventListener("click", () => {
+    const vis = getFilteredItems();
+    if (!vis.length) return showToast("Brak rzeczy do zaznaczenia.", "err");
+    state.itemReorderMode = false;
+    $("btn-toggle-item-reorder")?.classList.remove("active-toggle");
+    $("item-reorder-banner")?.classList.add("hidden");
+    state.selectMode = true;
+    state.selectedIds.clear();
+    vis.forEach((i) => state.selectedIds.add(String(i.id)));
+    renderItems();
+    updateBulkBar();
+    showToast(`Zaznaczono wszystko (${vis.length} szt.)`, "ok");
+  });
+
   $("btn-toggle-item-reorder").addEventListener("click", () => setItemReorderMode(!state.itemReorderMode));
   $("btn-done-item-reorder")?.addEventListener("click", () => setItemReorderMode(false));
 
   $("btn-bulk-select-all").addEventListener("click", () => {
     const vis = getFilteredItems();
-    const allSelected = vis.every((i) => state.selectedIds.has(i.id));
+    const allSelected = vis.length > 0 && vis.every((i) => state.selectedIds.has(String(i.id)));
     if (allSelected) state.selectedIds.clear();
-    else vis.forEach((i) => state.selectedIds.add(i.id));
+    else vis.forEach((i) => state.selectedIds.add(String(i.id)));
     renderItems();
     updateBulkBar();
   });
@@ -2390,7 +2873,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-bulk-move").addEventListener("click", () => {
     const ids = Array.from(state.selectedIds);
     if (!ids.length) return;
-    $("bulk-modal-title").textContent = `📁 Przenieś (${ids.length} szt.) do folderu`;
+    $("bulk-modal-title").textContent = `📁 Przenieś (${ids.length} szt.) do kafelka`;
     $("bulk-modal-body").innerHTML = `
       <div class="btn-row" style="flex-direction:column">
         <button class="btn-secondary" data-move-target="">📂 Bez folderu (główny projekt)</button>
@@ -2399,12 +2882,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("bulk-modal-body").querySelectorAll("[data-move-target]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const targetFolderId = btn.dataset.moveTarget || null;
-        const { error } = await sb.from("items").update({ folder_id: targetFolderId }).in("id", ids);
-        if (error) return showToast(error.message, "err");
+        const { data, error } = await sb.from("items").update({ folder_id: targetFolderId }).in("id", ids).select("id");
+        if (error) return showToast("Błąd przenoszenia: " + error.message, "err");
         state.selectedIds.clear();
         state.selectMode = false;
         closeModal("modal-bulk-action");
-        showToast(`Przeniesiono ${ids.length} rzeczy!`, "ok");
+        const movedCount = Array.isArray(data) ? data.length : ids.length;
+        const targetFol = getFolderById(targetFolderId);
+        showToast(`Przeniesiono ${movedCount} rzeczy → ${targetFol ? targetFol.name : "Bez folderu"}`, "ok");
         await loadProjectData();
       });
     });
@@ -2447,6 +2932,55 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadProjectData();
   });
 
+  // Burst camera listeners
+  $("btn-quick-burst-camera")?.addEventListener("click", () => openBurstCamera(state.activeFolderId, false));
+  $("act-burst-camera")?.addEventListener("click", () => openBurstCamera(state.activeFolderId, false));
+  $("btn-batch-open-burst")?.addEventListener("click", () => {
+    const targetFol = $("batch-folder-select").value || state.activeFolderId || "";
+    closeModal("modal-batch");
+    openBurstCamera(targetFol, true);
+  });
+  $("btn-burst-shutter")?.addEventListener("click", captureBurstFrame);
+  $("btn-burst-done")?.addEventListener("click", finishBurstToBatch);
+  $("btn-burst-close")?.addEventListener("click", () => {
+    if (state.burstPhotos.length > 0 && !confirm(`Zamknąć aparat bez zapisania ${state.burstPhotos.length} zdjęć?`)) return;
+    state.burstPhotos = [];
+    stopBurstCamera();
+  });
+  $("btn-burst-fallback-cam")?.addEventListener("click", () => {
+    $("input-burst-fallback").value = "";
+    $("input-burst-fallback").click();
+  });
+  $("input-burst-fallback")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { blob, base64, dataUrl } = await compressImage(file, 1000, 0.78);
+      state.burstPhotos.push({
+        id: "cam_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        blob,
+        base64,
+        dataUrl
+      });
+      renderBurstThumbs();
+      showToast(`Dodano zdjęcie #${state.burstPhotos.length}`, "ok");
+    } catch (err) {
+      showToast(err.message, "err");
+    }
+  });
+  const switchBurstToGallery = () => {
+    const folId = state.burstTargetFolderId;
+    if (state.burstPhotos.length > 0) finishBurstToBatch();
+    else {
+      stopBurstCamera();
+      openBatchModal(folId);
+    }
+    $("input-batch-photos").value = "";
+    $("input-batch-photos").click();
+  };
+  $("btn-burst-add-gal")?.addEventListener("click", switchBurstToGallery);
+  $("btn-burst-fallback-gal")?.addEventListener("click", switchBurstToGallery);
+
   // Batch photos triggers
   const triggerBatchFlow = () => {
     state.batchItems = [];
@@ -2467,7 +3001,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Detail modal listeners
   $("detail-photo-box").addEventListener("click", () => {
-    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    const it = state.items.find((x) => sameId(x.id, state.currentDetailItemId));
     if (it?.image_url) openImageViewer(it.image_url, it.name);
   });
 
@@ -2485,13 +3019,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   $("btn-detail-receipt").addEventListener("click", () => {
-    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    const it = state.items.find((x) => sameId(x.id, state.currentDetailItemId));
     const rec = it ? getReceiptById(it.receipt_id) : null;
     if (rec?.image_url) openImageViewer(rec.image_url, `${rec.store_name} · ${rec.purchase_date || ""}`);
   });
 
   $("btn-detail-edit").addEventListener("click", () => {
-    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    const it = state.items.find((x) => sameId(x.id, state.currentDetailItemId));
     closeModal("modal-detail");
     if (it) openItemModal(it);
   });
@@ -2503,7 +3037,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   $("btn-detail-copy").addEventListener("click", () => {
-    const it = state.items.find((x) => x.id === state.currentDetailItemId);
+    const it = state.items.find((x) => sameId(x.id, state.currentDetailItemId));
     if (!it) return;
     const rec = getReceiptById(it.receipt_id);
     const fol = getFolderById(it.folder_id);
@@ -2612,11 +3146,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("form-receipt-save").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const editId = $("rec-edit-id").value;
     const btn = $("btn-save-receipt");
     btn.disabled = true;
     btn.textContent = "Zapisuję w chmurze…";
     try {
-      let imageUrl = null;
+      let imageUrl = undefined;
       if (state.pendingReceiptBlob) imageUrl = await uploadMedia(state.pendingReceiptBlob, "receipts");
 
       let targetFolderId = $("rec-folder-select").value || null;
@@ -2638,54 +3173,74 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const recPayload = {
         project_id: state.activeProjectId,
+        folder_id: targetFolderId,
         store_name: $("rec-store").value.trim(),
         document_type: $("rec-type").value,
         purchase_date: $("rec-date").value || todayISO(),
         return_deadline: $("rec-deadline").value || null,
         total_amount: Number($("rec-total").value || 0),
         document_number: $("rec-number").value.trim() || null,
-        notes: $("rec-notes").value.trim() || null,
-        image_url: imageUrl,
-        raw_ai_json: state.pendingReceiptRawAi
+        notes: $("rec-notes").value.trim() || null
       };
+      if (imageUrl !== undefined) recPayload.image_url = imageUrl;
 
-      const { data: rec, error: recErr } = await sb.from("receipts").insert(recPayload).select().single();
-      if (recErr) throw recErr;
+      if (editId) {
+        const { error: upErr } = await sb.from("receipts").update(recPayload).eq("id", editId);
+        if (upErr) throw upErr;
 
-      const rows = Array.from($("scan-items-container").querySelectorAll(".scan-item-row"));
-      const baseOrd = state.items.length;
-      const itemsToInsert = rows
-        .filter((r) => r.querySelector(".si-keep").checked && r.querySelector(".si-name").value.trim())
-        .map((r, i) => ({
-          project_id: state.activeProjectId,
-          folder_id: targetFolderId,
-          receipt_id: rec.id,
-          name: r.querySelector(".si-name").value.trim(),
-          price: Number(r.querySelector(".si-price").value || 0),
-          quantity: Number(r.querySelector(".si-qty").value || 1),
-          size: r.querySelector(".si-size").value.trim() || null,
-          category: r.querySelector(".si-cat").value || "odzież",
-          color: r.querySelector(".si-color").value || null,
-          ean: r.querySelector(".si-ean").value || null,
-          status: "kupione",
-          return_deadline: recPayload.return_deadline,
-          sort_order: baseOrd + i
-        }));
+        if ($("rec-edit-sync-items")?.checked) {
+          await sb.from("items").update({ folder_id: targetFolderId }).eq("receipt_id", editId);
+        }
 
-      if (itemsToInsert.length > 0) {
-        const { error: iErr } = await sb.from("items").insert(itemsToInsert);
-        if (iErr) throw iErr;
+        closeModal("modal-receipt-review");
+        showToast("Zapisano zmiany paragonu!", "ok");
+        await loadProjectData();
+      } else {
+        recPayload.raw_ai_json = state.pendingReceiptRawAi;
+        if (imageUrl === undefined) recPayload.image_url = null;
+
+        const { data: rec, error: recErr } = await sb.from("receipts").insert(recPayload).select().single();
+        if (recErr) throw recErr;
+
+        const rows = Array.from($("scan-items-container").querySelectorAll(".scan-item-row"));
+        const baseOrd = state.items.length;
+        const itemsToInsert = rows
+          .filter((r) => r.querySelector(".si-keep").checked && r.querySelector(".si-name").value.trim())
+          .map((r, i) => ({
+            project_id: state.activeProjectId,
+            folder_id: targetFolderId,
+            receipt_id: rec.id,
+            name: r.querySelector(".si-name").value.trim(),
+            price: Number(r.querySelector(".si-price").value || 0),
+            quantity: Number(r.querySelector(".si-qty").value || 1),
+            size: r.querySelector(".si-size").value.trim() || null,
+            category: r.querySelector(".si-cat").value || "odzież",
+            color: r.querySelector(".si-color").value || null,
+            ean: r.querySelector(".si-ean").value || null,
+            status: "kupione",
+            return_deadline: recPayload.return_deadline,
+            sort_order: baseOrd + i
+          }));
+
+        if (itemsToInsert.length > 0) {
+          const { error: iErr } = await sb.from("items").insert(itemsToInsert);
+          if (iErr) throw iErr;
+        }
+
+        closeModal("modal-receipt-review");
+        showToast(`Zapisano paragon (${itemsToInsert.length} poz.)!`, "ok");
+        await loadProjectData();
+        switchView("items");
       }
-
-      closeModal("modal-receipt-review");
-      showToast(`Zapisano paragon (${itemsToInsert.length} poz.)!`, "ok");
-      await loadProjectData();
-      switchView("items");
     } catch (err) {
-      showToast("Błąd zapisu: " + err.message, "err");
+      if (String(err.message || "").includes("folder_id")) {
+        showToast("Brak kolumny folder_id w receipts — odpal 1 linijkę SQL w Supabase!", "err");
+      } else {
+        showToast("Błąd zapisu: " + err.message, "err");
+      }
     } finally {
       btn.disabled = false;
-      btn.textContent = "💾 Zapisz paragon i pozycje";
+      btn.textContent = editId ? "💾 Zapisz zmiany paragonu" : "💾 Zapisz paragon i pozycje";
     }
   });
 
