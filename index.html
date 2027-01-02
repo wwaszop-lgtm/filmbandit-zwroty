@@ -42,7 +42,7 @@
   </div>
 
   <div class="app-shell">
-    <!-- TOP HEADER (FILMBANDIT + IG + QR + SETTINGS) -->
+    <!-- TOP HEADER (TYLKO LOGO + INSTA + MENU ☰) -->
     <header class="top-header">
       <div class="brand-lockup">
         <div class="brand-emblem" aria-hidden="true">
@@ -67,34 +67,69 @@
           </svg>
           <span class="ig-handle">@filmbanditstudio</span>
         </a>
-        <button class="icon-btn" id="btn-pin-status" title="PIN do skanera AI">🔒</button>
-        <button class="icon-btn" id="btn-open-app-qr" title="Kod QR aplikacji i instrukcja instalacji" aria-label="Kod QR i instalacja">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/>
-            <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h7"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="btn-open-export" title="Eksportuj ZIP ze zdjęciami / CSV / JSON">💾</button>
-        <button class="icon-btn" id="btn-open-settings" title="Motywy i ustawienia" aria-label="Motywy i ustawienia">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-          </svg>
-        </button>
+
+        <div class="menu-wrap">
+          <button type="button" class="icon-btn menu-trigger" id="btn-top-menu" data-menu="menu-top" title="Menu główne" aria-label="Menu główne" aria-expanded="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="18" x2="20" y2="18"/>
+            </svg>
+          </button>
+
+          <div class="dropdown-menu" id="menu-top" role="menu">
+            <button type="button" class="menu-item" id="btn-pin-status" role="menuitem">
+              <span class="mi-ico" id="pin-menu-ico">🔒</span>
+              <span id="pin-menu-label">PIN do Skanera AI</span>
+            </button>
+            <button type="button" class="menu-item" id="btn-open-app-qr" role="menuitem">
+              <span class="mi-ico">📲</span>
+              <span>Kod QR i instalacja</span>
+            </button>
+            <button type="button" class="menu-item" id="btn-open-export" role="menuitem">
+              <span class="mi-ico">💾</span>
+              <span>Zapisz / Eksportuj</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="btn-open-settings" role="menuitem">
+              <span class="mi-ico">🎨</span>
+              <span>Motywy i ustawienia</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- PROJECT BAR + STATS -->
+    <!-- SEGMENT 1: PROJEKT + STATYSTYKI -->
     <section class="glass-panel">
       <div class="project-row">
         <select class="project-select" id="project-select">
           <option value="">Ładowanie projektów…</option>
         </select>
-        <button class="pill-tool-btn primary" id="btn-new-project">+ Projekt</button>
-        <button class="pill-tool-btn" id="btn-share-project" title="Wyślij cały projekt do ekipy ze zdjęciami">📤 Wyślij projekt</button>
+        <button type="button" class="pill-tool-btn primary" id="btn-new-project">+ Projekt</button>
+
+        <div class="menu-wrap">
+          <button type="button" class="icon-btn menu-trigger" data-menu="menu-project" title="Opcje projektu" aria-label="Opcje projektu" aria-expanded="false">⋮</button>
+          <div class="dropdown-menu" id="menu-project" role="menu">
+            <button type="button" class="menu-item" id="btn-share-project" role="menuitem">
+              <span class="mi-ico">📤</span>
+              <span>Wyślij projekt (QR / Link)</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="btn-proj-export-zip" role="menuitem">
+              <span class="mi-ico">📦</span>
+              <span>Eksportuj ZIP ze zdjęciami</span>
+            </button>
+            <button type="button" class="menu-item" id="btn-proj-export-csv" role="menuitem">
+              <span class="mi-ico">📊</span>
+              <span>Zapisz CSV (Excel)</span>
+            </button>
+            <button type="button" class="menu-item" id="btn-proj-export-json" role="menuitem">
+              <span class="mi-ico">💾</span>
+              <span>Kopia zapasowa / Import</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="stats-grid" id="stats-strip">
@@ -123,11 +158,37 @@
       <!-- SEGMENT 2: FOLDERS / KAFELKI -->
       <div id="folders-section" class="dashboard-segment segment-folders">
         <div class="section-head">
-          <span class="section-title">📁 Foldery / Sklepy / Rekwizytornie</span>
-          <div class="btn-row" style="gap:6px">
-            <button class="pill-tool-btn" id="btn-toggle-folder-reorder" title="Zmień kolejność kafelków">↕ Kolejność</button>
-            <button class="pill-tool-btn primary" id="btn-new-folder">+ Kafelek</button>
+          <span class="section-title">📁 Foldery / Sklepy</span>
+          <div class="btn-row" style="gap:6px;align-items:center">
+            <button type="button" class="pill-tool-btn primary" id="btn-new-folder">+ Kafelek</button>
+            <div class="menu-wrap">
+              <button type="button" class="icon-btn menu-trigger" id="btn-folders-menu-trigger" data-menu="menu-folders" title="Opcje folderów" aria-label="Opcje folderów" aria-expanded="false">⋮</button>
+              <div class="dropdown-menu" id="menu-folders" role="menu">
+                <button type="button" class="menu-item" id="btn-toggle-folder-reorder" role="menuitem">
+                  <span class="mi-ico">↕</span>
+                  <span>Zmień kolejność</span>
+                </button>
+                <div class="menu-divider"></div>
+                <button type="button" class="menu-item" id="btn-pick-share-folder" role="menuitem">
+                  <span class="mi-ico">📤</span>
+                  <span>Wyślij kafelek (QR / Link)</span>
+                </button>
+                <button type="button" class="menu-item" id="btn-pick-edit-folder" role="menuitem">
+                  <span class="mi-ico">✏️</span>
+                  <span>Edytuj kafelek</span>
+                </button>
+                <button type="button" class="menu-item" id="btn-folders-export" role="menuitem">
+                  <span class="mi-ico">💾</span>
+                  <span>Eksportuj / Zapisz</span>
+                </button>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div class="mode-banner hidden" id="folder-reorder-banner">
+          <span>↕ Przesuwaj kafelki (◀ ▶ lub przeciągnij)</span>
+          <button type="button" class="pill-tool-btn primary" style="height:28px;padding:0 10px;font-size:11.5px" id="btn-done-folder-reorder">Gotowe</button>
         </div>
 
         <div class="slider-row" id="folder-slider-row">
@@ -141,47 +202,117 @@
 
       <!-- ACTIVE FOLDER HEADER (WHEN INSIDE A FOLDER) -->
       <div class="folder-active-banner hidden" id="active-folder-banner">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:8px">
-            <button class="pill-tool-btn" id="btn-exit-folder">← Foldery</button>
-            <div>
-              <div style="font-weight:900;font-size:16px" id="active-folder-title">Folder</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <button type="button" class="pill-tool-btn" id="btn-exit-folder">← Foldery</button>
+            <div style="min-width:0">
+              <div style="font-weight:900;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="active-folder-title">Folder</div>
               <div style="font-size:11.5px;color:var(--text-secondary)" id="active-folder-meta"></div>
             </div>
           </div>
-        </div>
-        <div class="btn-row" style="gap:6px">
-          <button class="pill-tool-btn primary" id="btn-folder-batch-photos">📸 Wiele zdjęć</button>
-          <button class="pill-tool-btn" id="btn-folder-share">📤 Wyślij folder</button>
-          <button class="pill-tool-btn" id="btn-folder-edit">✏️ Edytuj</button>
+
+          <div class="btn-row" style="gap:6px;flex-wrap:nowrap">
+            <button type="button" class="pill-tool-btn primary" id="btn-folder-batch-photos">📸 Zdjęcia</button>
+            <div class="menu-wrap">
+              <button type="button" class="icon-btn menu-trigger" data-menu="menu-active-folder" title="Opcje tego folderu" aria-label="Opcje tego folderu" aria-expanded="false">⋮</button>
+              <div class="dropdown-menu" id="menu-active-folder" role="menu">
+                <button type="button" class="menu-item" id="btn-folder-share" role="menuitem">
+                  <span class="mi-ico">📤</span>
+                  <span>Wyślij ten folder (QR/Link)</span>
+                </button>
+                <button type="button" class="menu-item" id="btn-folder-edit" role="menuitem">
+                  <span class="mi-ico">✏️</span>
+                  <span>Edytuj kafelek</span>
+                </button>
+                <button type="button" class="menu-item" id="btn-folder-export" role="menuitem">
+                  <span class="mi-ico">💾</span>
+                  <span>Eksportuj / Zapisz</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- SEGMENT 3: SZUKANIE, FILTRY I LISTA RZECZY -->
+      <!-- SEGMENT 3: SZUKANIE, FILTR W MENU I LISTA RZECZY -->
       <div class="dashboard-segment segment-items">
         <div class="section-head">
           <span class="section-title">📦 Rzeczy i zwroty</span>
-          <div class="btn-row" style="gap:6px">
-            <button class="pill-tool-btn" id="btn-toggle-select">☑️ Zaznacz</button>
-            <button class="pill-tool-btn" id="btn-toggle-item-reorder">↕ Przesuwaj</button>
-            <button class="pill-tool-btn" id="btn-quick-batch-photos">📸 Import</button>
+          <div class="menu-wrap">
+            <button type="button" class="icon-btn menu-trigger" id="btn-items-menu-trigger" data-menu="menu-items" title="Opcje listy rzeczy" aria-label="Opcje listy rzeczy" aria-expanded="false">⋮</button>
+            <div class="dropdown-menu" id="menu-items" role="menu">
+              <button type="button" class="menu-item" id="btn-toggle-select" role="menuitem">
+                <span class="mi-ico">☑️</span>
+                <span>Zaznacz wiele</span>
+              </button>
+              <button type="button" class="menu-item" id="btn-toggle-item-reorder" role="menuitem">
+                <span class="mi-ico">↕</span>
+                <span>Przesuwaj rzeczy</span>
+              </button>
+              <div class="menu-divider"></div>
+              <button type="button" class="menu-item" id="btn-quick-batch-photos" role="menuitem">
+                <span class="mi-ico">📸</span>
+                <span>Import wielu zdjęć</span>
+              </button>
+              <button type="button" class="menu-item" id="btn-items-export" role="menuitem">
+                <span class="mi-ico">💾</span>
+                <span>Eksportuj / Zapisz</span>
+              </button>
+            </div>
           </div>
+        </div>
+
+        <div class="mode-banner hidden" id="item-reorder-banner">
+          <span>↕ Przesuwaj rzeczy (↑ ↓ lub przeciągnij)</span>
+          <button type="button" class="pill-tool-btn primary" style="height:28px;padding:0 10px;font-size:11.5px" id="btn-done-item-reorder">Gotowe</button>
         </div>
 
         <div class="search-row">
           <input type="search" class="form-input" id="search-input" placeholder="Szukaj po nazwie, sklepie, kolorze, tagu, EAN…" />
-          <button class="icon-btn" style="height:42px;min-width:42px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
+          <button type="button" class="icon-btn" style="height:42px;min-width:42px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
         </div>
 
-        <div class="pills" id="status-filters">
-          <button class="pill active" data-filter="all">Wszystkie</button>
-          <button class="pill pill-urgent" data-filter="urgent">🔥 Pilne</button>
-          <button class="pill" data-filter="unfiled">Bez folderu</button>
-          <button class="pill" data-filter="kupione">Kupione</button>
-          <button class="pill" data-filter="na_planie">Na planie</button>
-          <button class="pill" data-filter="do_zwrotu">Do zwrotu</button>
-          <button class="pill" data-filter="zwrocone">Zwrócone</button>
-          <button class="pill" data-filter="zostaje">Zostaje</button>
+        <!-- FILTR W KOMPAKTOWYM MENU POD WYSZUKIWARKĄ -->
+        <div class="filter-bar-row">
+          <div class="menu-wrap" style="flex:1">
+            <button type="button" class="filter-dropdown-btn menu-trigger" id="btn-filter-menu" data-menu="menu-filter" aria-expanded="false">
+              <span class="filter-btn-left">
+                <span class="filter-btn-ico">⚡</span>
+                <span>Filtr: <b id="active-filter-label">Wszystkie</b></span>
+              </span>
+              <span class="filter-chevron">▾</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-full" id="menu-filter" role="menu">
+              <div id="status-filters">
+                <button type="button" class="menu-item active" data-filter="all" data-label="Wszystkie" role="menuitem">
+                  <span class="mi-ico">📦</span><span>Wszystkie</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item menu-item-urgent" data-filter="urgent" data-label="🔥 Pilne" role="menuitem">
+                  <span class="mi-ico">🔥</span><span>Pilne (≤5 dni)</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item" data-filter="unfiled" data-label="Bez folderu" role="menuitem">
+                  <span class="mi-ico">📂</span><span>Bez folderu</span><span class="mi-check">✓</span>
+                </button>
+                <div class="menu-divider"></div>
+                <button type="button" class="menu-item" data-filter="kupione" data-label="Kupione" role="menuitem">
+                  <span class="mi-ico">🛍️</span><span>Kupione</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item" data-filter="na_planie" data-label="Na planie" role="menuitem">
+                  <span class="mi-ico">🎬</span><span>Na planie</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item" data-filter="do_zwrotu" data-label="Do zwrotu" role="menuitem">
+                  <span class="mi-ico">↩️</span><span>Do zwrotu</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item" data-filter="zwrocone" data-label="Zwrócone" role="menuitem">
+                  <span class="mi-ico">✅</span><span>Zwrócone</span><span class="mi-check">✓</span>
+                </button>
+                <button type="button" class="menu-item" data-filter="zostaje" data-label="Zostaje" role="menuitem">
+                  <span class="mi-ico">📌</span><span>Zostaje</span><span class="mi-check">✓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="icon-btn hidden" id="btn-reset-filter" style="height:40px;min-width:40px" title="Pokaż wszystkie">✕</button>
         </div>
 
         <div id="items-list">
@@ -492,11 +623,11 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: BULK MOVE / BULK STATUS ==================== -->
+  <!-- ==================== MODAL: BULK MOVE / BULK STATUS / PICKER ==================== -->
   <div class="modal-backdrop" id="modal-bulk-action">
     <div class="sheet">
       <div class="sheet-header">
-        <h2 class="sheet-title" id="bulk-modal-title">Akcja hurtowa</h2>
+        <h2 class="sheet-title" id="bulk-modal-title">Akcja</h2>
         <button class="sheet-close" data-close="modal-bulk-action">×</button>
       </div>
       <div id="bulk-modal-body"></div>
