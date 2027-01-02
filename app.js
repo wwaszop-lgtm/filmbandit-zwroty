@@ -10,7 +10,7 @@ const INSTALL_HIDE_KEY = "fb_zwroty_hide_install_v1";
 const FINANCE_OPEN_KEY = "fb_zwroty_fin_drawer_v1";
 const FINANCE_CAL_KEY = "fb_zwroty_fin_inc_cal_v1";
 const UNFILED_FOLDER_ID = "__UNFILED__";
-const ADMIN_EMAIL = "wwaszop@gmail.com";
+const ADMIN_EMAILS = ["wwaszop@gmail.com", "marcin@filmbandit.studio"];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -681,7 +681,7 @@ async function handleAuthSubmit(e) {
 
 async function onUserAuthenticated(user) {
   state.user = user;
-  state.isAdmin = (user?.email || "").toLowerCase() === ADMIN_EMAIL;
+  state.isAdmin = ADMIN_EMAILS.includes((user?.email || "").toLowerCase());
   document.body.classList.toggle("is-admin", state.isAdmin);
   $("#auth-overlay").classList.remove("open");
 
