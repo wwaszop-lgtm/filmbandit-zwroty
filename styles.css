@@ -896,7 +896,7 @@ body:not(.is-light) .dl-danger { color: #fca5a5; }
 .bottom-dock {
   position: fixed;
   left: 12px;
-  right: 78px; /* 78px clear space in bottom-right for Netlify logo */
+  right: 78px;
   bottom: calc(var(--safe-bottom) + 12px);
   max-width: 430px;
   z-index: 50;
@@ -937,7 +937,7 @@ body:not(.is-light) .dl-danger { color: #fca5a5; }
 .bulk-bar {
   position: fixed;
   left: 12px;
-  right: 78px; /* clear of bottom-right Netlify badge */
+  right: 78px;
   bottom: calc(var(--safe-bottom) + 78px);
   max-width: 520px;
   z-index: 55;
@@ -1322,3 +1322,239 @@ body:not(.is-light) .confidence-pill { color: #6ee7b7; }
 .toast.ok { background: #064e3b; border-color: #10b981; }
 
 .hidden { display: none !important; }
+
+/* ==================== UPGRADE: GŁĘBIA, TEKSTURY I SEGMENTY ==================== */
+
+/* 1. Głębia i tekstury tła (działa na wszystkich 8 motywach) */
+.bg-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  background-size: 20px 20px, 28px 28px;
+  pointer-events: none;
+}
+
+body.is-light .bg-stage::before {
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.085) 1px, transparent 1px),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(15, 23, 42, 0.025) 0px,
+      rgba(15, 23, 42, 0.025) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+}
+
+/* Winieta + głębia przestrzenna krawędzi */
+.bg-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(circle at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.48) 100%);
+  pointer-events: none;
+}
+
+body.is-light .bg-stage::after {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(circle at 50% 50%, transparent 48%, rgba(15, 23, 42, 0.13) 100%);
+}
+
+/* Prawdziwe filmowe ziarno SVG */
+.bg-grain {
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body.is-light .bg-grain {
+  opacity: 0.038;
+  mix-blend-mode: multiply;
+}
+
+/* 2. Nagłówek jako lekko odcięta belka */
+.top-header {
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 9px 11px;
+  margin-bottom: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 10px 24px -10px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 440px) {
+  .header-actions { gap: 4px; }
+  .icon-btn { min-width: 33px; height: 34px; padding: 0 7px; border-radius: 10px; }
+  .ig-badge { width: 34px; height: 34px; }
+}
+
+/* 3. Wyraźne segmenty pulpitu (Projekt, Foldery, Rzeczy) */
+.glass-panel,
+.dashboard-segment {
+  position: relative;
+  background: var(--glass-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 14px;
+  margin-bottom: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 14px 32px -12px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+body:not(.is-light) .glass-panel,
+body:not(.is-light) .dashboard-segment {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 16px 36px -10px rgba(0, 0, 0, 0.62);
+}
+
+/* Subtelny pasek akcentu u góry każdego segmentu */
+.glass-panel::before,
+.dashboard-segment::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.segment-folders .tiles-grid {
+  margin-bottom: 2px;
+}
+
+.dashboard-segment .section-head {
+  margin-top: 0;
+  padding-bottom: 10px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.dashboard-segment .section-title {
+  color: var(--text-primary);
+  opacity: 0.85;
+}
+
+/* 4. Kontrast kart w środku segmentów (Warstwa 2) */
+body.is-light .stat-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.10);
+}
+
+body:not(.is-light) .stat-card {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.segment-items .item-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+
+body.is-light .segment-items .item-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
+}
+
+.segment-items .empty-state {
+  background: rgba(127, 127, 127, 0.07);
+  border: 1px dashed var(--glass-border);
+  box-shadow: none;
+}
+
+/* 5. Style modala QR + Instrukcja instalacji */
+.app-qr-url {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.install-box {
+  text-align: left;
+  background: rgba(127, 127, 127, 0.09);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 12px;
+  margin-top: 4px;
+}
+
+.install-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.14);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+body.is-light .install-tabs {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.install-tab {
+  border: none;
+  border-radius: 9px;
+  padding: 8px 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.install-tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-text);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.install-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.install-steps li {
+  margin-bottom: 6px;
+}
+.install-steps li:last-child {
+  margin-bottom: 0;
+}
