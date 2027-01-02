@@ -9,6 +9,13 @@ const PIN_KEY = "fb_zwroty_pin";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+let deferredPwaPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  document.getElementById("btn-pwa-install")?.classList.remove("hidden");
+});
+
 const STATUS_LABELS = {
   kupione: "Kupione",
   na_planie: "Na planie",
@@ -1943,6 +1950,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   applyGridDensity();
   updatePinUI();
 
+  if (deferredPwaPrompt) {
+    $("btn-pwa-install")?.classList.remove("hidden");
+  }
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
@@ -2654,4 +2665,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (file) handleFindPhotoSelected(file);
   });
   $("btn-find-by-ean").addEventListener("click", () => startEanScanner("lookup"));
+
+  // ==================== APP QR & PWA INSTALL MODAL ====================
+  const appUrlClean = `${window.location.origin}${window.location.pathname}`;
+
+  $("btn-pwa-install")?.addEventListener("click", async () => {
+    if (!deferredPwaPrompt) return;
+    deferredPwaPrompt.prompt();
+    await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+    $("btn-pwa-install").classList.add("hidden");
+  });
+
+  const setInstallTab = (os) => {
+    document.querySelectorAll(".install-tab").forEach((t) => {
+      t.classList.toggle("active", t.dataset.installOs === os);
+    });
+    $("install-steps-ios")?.classList.toggle("hidden", os !== "ios");
+    $("install-steps-android")?.classList.toggle("hidden", os !== "android");
+  };
+
+  document.querySelectorAll(".install-tab").forEach((tab) => {
+    tab.addEventListener("click", () => setInstallTab(tab.dataset.installOs));
+  });
+
+  $("btn-open-app-qr")?.addEventListener("click", () => {
+    const qrBox = $("app-qr-container");
+    $("app-qr-url-label").textContent = appUrlClean.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    qrBox.innerHTML = "";
+    if (typeof window.qrcode === "function") {
+      try {
+        const qr = window.qrcode(0, "M");
+        qr.addData(appUrlClean);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+      } catch {
+        qrBox.innerHTML = `<div style="color:#111;padding:12px;font-weight:700">${esc(appUrlClean)}</div>`;
+      }
+    }
+    const isAndroid = /android/i.test(navigator.userAgent);
+    setInstallTab(isAndroid ? "android" : "ios");
+    openModal("modal-app-qr");
+  });
+
+  $("btn-app-qr-copy")?.addEventListener("click", () => {
+    copyText(appUrlClean, "Skopiowano link do aplikacji!");
+  });
+
+  $("btn-app-qr-share")?.addEventListener("click", async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "ZWROTY — FILMBANDIT.STUDIO", url: appUrlClean });
+      } catch {}
+    } else {
+      copyText(appUrlClean, "Skopiowano link do aplikacji!");
+    }
+  });
 });
