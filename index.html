@@ -13,73 +13,632 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="stylesheet" href="/styles.css" />
   <style id="v2-extra-styles">
-    /* ===== KOLOROWE PODŚWIETLENIE OKNA PROJEKTU ===== */
+    /* ===== ROLE & ADMIN VISIBILITY ===== */
+    body.no-finance .finance-only { display: none !important; }
+    body.read-only .write-only { display: none !important; }
+    body:not(.is-admin) .admin-only { display: none !important; }
+
+    /* ===== PRZEŁĄCZNIK JĘZYKÓW (PL / UK / EN / DE) ===== */
+    .lang-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      padding: 6px 8px;
+    }
+    .lang-flag-btn {
+      border: 1px solid rgba(128, 128, 128, 0.28);
+      background: rgba(128, 128, 128, 0.10);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+    .lang-flag-btn:active { transform: scale(0.95); }
+    .lang-flag-btn.active {
+      background: var(--accent, #007aff);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    }
+    body[data-theme="luxury"] .lang-flag-btn.active {
+      color: #12100a;
+    }
+
+    /* ===== STATYSTYKI ADMINA ===== */
+    .admin-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .admin-kpi {
+      padding: 9px 8px;
+      border-radius: 13px;
+      background: rgba(128, 128, 128, 0.12);
+      text-align: center;
+    }
+    .admin-kpi-v {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .admin-kpi-l {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+    .admin-user-card {
+      padding: 9px 11px;
+      border-radius: 13px;
+      background: rgba(128, 128, 128, 0.10);
+      margin-bottom: 7px;
+      font-size: 12.5px;
+    }
+
+    /* ===== MOTYW LUXURY — GŁĘBOKIE SZKŁO I SZAMPAŃSKIE ZŁOTO ===== */
+    body[data-theme="luxury"] {
+      --bg-base: #06070b;
+      --text-primary: #f6f3eb;
+      --text-secondary: rgba(236, 229, 214, 0.72);
+      --accent: #d4af37;
+      --accent-2: #f3d98b;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #fb7185;
+      --surface: rgba(22, 25, 36, 0.42);
+      --surface-strong: rgba(18, 21, 32, 0.62);
+      --border: rgba(255, 245, 220, 0.16);
+      background: #06070b !important;
+      color: #f6f3eb !important;
+    }
+    body[data-theme="luxury"] .bg-stage {
+      background:
+        radial-gradient(120% 80% at 12% 8%, rgba(212, 175, 55, 0.28) 0%, rgba(212, 175, 55, 0) 54%),
+        radial-gradient(100% 75% at 88% 18%, rgba(56, 108, 198, 0.30) 0%, rgba(56, 108, 198, 0) 56%),
+        radial-gradient(110% 85% at 50% 96%, rgba(180, 140, 82, 0.22) 0%, rgba(6, 7, 11, 0) 60%),
+        linear-gradient(160deg, #05060a 0%, #0b0e18 48%, #070910 100%) !important;
+    }
+    body[data-theme="luxury"] .bg-sun,
+    body[data-theme="luxury"] .bg-palms,
+    body[data-theme="luxury"] .bg-grid,
+    body[data-theme="luxury"] .bg-scanlines {
+      display: none !important;
+    }
+    body[data-theme="luxury"] .bg-stage::before,
+    body[data-theme="luxury"] .bg-stage::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(78px);
+      pointer-events: none;
+      opacity: 0.55;
+      animation: luxuryFloat 16s ease-in-out infinite alternate;
+    }
+    body[data-theme="luxury"] .bg-stage::before {
+      width: 340px;
+      height: 340px;
+      top: -60px;
+      right: -70px;
+      background: radial-gradient(circle, rgba(243, 217, 139, 0.45), rgba(212, 175, 55, 0.04) 70%);
+    }
+    body[data-theme="luxury"] .bg-stage::after {
+      width: 380px;
+      height: 380px;
+      bottom: -90px;
+      left: -80px;
+      background: radial-gradient(circle, rgba(72, 118, 214, 0.44), rgba(15, 23, 42, 0.04) 70%);
+      animation-delay: -6s;
+    }
+    @keyframes luxuryFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(26px, 28px, 0) scale(1.12); }
+    }
+    body[data-theme="luxury"] .top-header,
+    body[data-theme="luxury"] .glass-panel,
+    body[data-theme="luxury"] .dashboard-segment,
+    body[data-theme="luxury"] .card,
+    body[data-theme="luxury"] .stat-card,
+    body[data-theme="luxury"] .bottom-dock,
+    body[data-theme="luxury"] .bulk-bar,
+    body[data-theme="luxury"] .sheet,
+    body[data-theme="luxury"] .dropdown-menu,
+    body[data-theme="luxury"] .calendar-panel,
+    body[data-theme="luxury"] .auth-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(20, 24, 38, 0.46) 48%, rgba(10, 12, 20, 0.64) 100%) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      border: 1px solid rgba(255, 245, 218, 0.2) !important;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.58),
+        0 2px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 250, 235, 0.28),
+        inset 0 -1px 0 rgba(212, 175, 55, 0.10) !important;
+      color: #f6f3eb !important;
+    }
+    body[data-theme="luxury"] .brand-emblem,
+    body[data-theme="luxury"] .btn-primary,
+    body[data-theme="luxury"] .pill-tool-btn.primary {
+      background: linear-gradient(135deg, rgba(243, 217, 139, 0.92), rgba(193, 147, 44, 0.94)) !important;
+      color: #12100a !important;
+      border: 1px solid rgba(255, 248, 220, 0.65) !important;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+    }
+    body[data-theme="luxury"] .brand-emblem svg { stroke: #12100a !important; }
+    body[data-theme="luxury"] .btn-secondary,
+    body[data-theme="luxury"] .pill-tool-btn,
+    body[data-theme="luxury"] .icon-btn,
+    body[data-theme="luxury"] .form-input,
+    body[data-theme="luxury"] .form-textarea,
+    body[data-theme="luxury"] .project-select,
+    body[data-theme="luxury"] .filter-dropdown-btn {
+      background: rgba(255, 255, 255, 0.08) !important;
+      backdrop-filter: blur(18px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+      border: 1px solid rgba(255, 245, 218, 0.2) !important;
+      color: #f6f3eb !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    }
+    body[data-theme="luxury"] .tile {
+      backdrop-filter: blur(22px) saturate(175%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+      border: 1px solid rgba(255, 245, 218, 0.28) !important;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+    }
+    body[data-theme="luxury"] .nav-btn.active {
+      background: linear-gradient(135deg, rgba(243, 217, 139, 0.26), rgba(212, 175, 55, 0.14)) !important;
+      border: 1px solid rgba(243, 217, 139, 0.45) !important;
+      color: #f3d98b !important;
+    }
+    body[data-theme="luxury"] .dropdown-menu {
+      background: rgba(14, 17, 26, 0.94) !important;
+    }
+    body[data-theme="luxury"] .hero-btn {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(16, 20, 32, 0.58)) !important;
+      backdrop-filter: blur(22px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      border: 1px solid rgba(255, 245, 218, 0.2) !important;
+      color: #f6f3eb !important;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+    body[data-theme="luxury"] .hero-btn.primary {
+      border-color: rgba(243, 217, 139, 0.48) !important;
+    }
+
+    /* ===== EKRAN LOGOWANIA / REJESTRACJI ===== */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 10, 18, 0.52);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .auth-overlay.open { display: flex; }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 26px;
+      padding: 20px 18px;
+      background: var(--surface-strong, rgba(255, 255, 255, 0.92));
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.45));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      color: var(--text-primary);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(128, 128, 128, 0.16);
+      margin: 12px 0 14px;
+    }
+    .auth-tab {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-weight: 800;
+      font-size: 13.5px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--accent, #007aff);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    body[data-theme="luxury"] .auth-tab.active { color: #12100a; }
+    .auth-error {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #ef4444;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .user-menu-header {
+      padding: 8px 12px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.18));
+      margin-bottom: 4px;
+    }
+    .user-menu-header strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    /* ===== IKONA KALENDARZA W GÓRNYM PASKU ===== */
+    .cal-header-btn.active {
+      background: var(--accent, #007aff) !important;
+      color: #fff !important;
+      border-color: transparent !important;
+    }
+    body[data-theme="luxury"] .cal-header-btn.active { color: #12100a !important; }
+
+    /* ===== OKNO PROJEKTU: KOLOR NAZWY + ZDJĘCIE W TLE + WYSUWANY PANEL ===== */
+    #project-panel {
+      position: relative;
+      overflow: visible;
+    }
+    .panel-bg-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .panel-bg-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+      transform: scale(1.02);
+    }
+    .panel-bg-tint {
+      position: absolute;
+      inset: 0;
+      background: var(--active-project-bg, transparent);
+      opacity: 0.72;
+      mix-blend-mode: multiply;
+    }
+    #project-panel > *:not(.panel-bg-clip) {
+      position: relative;
+      z-index: 1;
+    }
     #project-panel.has-project-color {
       background: var(--active-project-bg);
-      border: 1.5px solid rgba(255, 255, 255, 0.42);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     }
-    #project-panel.has-project-color .project-select {
+    #project-panel.has-project-photo:not(.has-project-color) .panel-bg-tint {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.68));
+      opacity: 1;
+      mix-blend-mode: normal;
+    }
+    #project-panel.has-project-color .project-select,
+    #project-panel.has-project-photo .project-select {
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.14)), var(--active-project-bg, rgba(15, 23, 42, 0.55)) !important;
+      color: #ffffff !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+      font-weight: 900;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    #project-panel.has-project-color .project-select option,
+    #project-panel.has-project-photo .project-select option {
+      background: #141824;
+      color: #ffffff;
+    }
+    #project-panel.has-project-color .pill-tool-btn.primary,
+    #project-panel.has-project-photo .pill-tool-btn.primary {
       background: rgba(255, 255, 255, 0.94);
-      color: #111827;
-      border-color: rgba(255, 255, 255, 0.7);
-      font-weight: 800;
-    }
-    body:not(.is-light) #project-panel.has-project-color .project-select {
-      background: rgba(15, 17, 25, 0.86);
-      color: #f8fafc;
-      border-color: rgba(255, 255, 255, 0.28);
-    }
-    #project-panel.has-project-color .pill-tool-btn.primary {
-      background: #ffffff;
       color: #111827;
       border-color: #ffffff;
       font-weight: 800;
     }
-    #project-panel.has-project-color > .project-row .icon-btn {
-      background: rgba(255, 255, 255, 0.24);
+    #project-panel.has-project-color > .project-row .icon-btn,
+    #project-panel.has-project-photo > .project-row .icon-btn {
+      background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.42);
     }
-    body.is-light #project-panel.has-project-color .stat-card {
+    body.is-light #project-panel.has-project-color .stat-card,
+    body.is-light #project-panel.has-project-photo .stat-card {
       background: rgba(255, 255, 255, 0.92);
-      border-color: rgba(255, 255, 255, 0.7);
+      color: #111827;
+      border-color: rgba(255, 255, 255, 0.72);
     }
-    body:not(.is-light) #project-panel.has-project-color .stat-card {
-      background: rgba(15, 17, 25, 0.82);
-      border-color: rgba(255, 255, 255, 0.18);
+    body:not(.is-light) #project-panel.has-project-color .stat-card,
+    body:not(.is-light) #project-panel.has-project-photo .stat-card {
+      background: rgba(14, 17, 26, 0.78);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.2);
     }
-    body.is-light #project-panel.has-project-color .dropdown-menu {
+    body.is-light #project-panel .dropdown-menu {
       background: rgba(255, 255, 255, 0.98);
       color: #111827;
     }
-    body:not(.is-light) #project-panel.has-project-color .dropdown-menu {
+    body:not(.is-light) #project-panel .dropdown-menu {
       background: rgba(18, 20, 28, 0.98);
       color: #f8fafc;
     }
 
-    /* ===== KAFELEK TYMCZASOWY "BEZ FOLDERU" ===== */
-    .tile.tile-unfiled {
-      border: 2px dashed rgba(255, 255, 255, 0.55);
+    /* STRZAŁECZKA W DÓŁ + ROZWIJANY PANEL KWOT I ZALICZEK */
+    .project-drawer-toggle {
+      width: 100%;
+      margin-top: 8px;
+      padding: 7px 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(128, 128, 128, 0.24);
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    #project-panel.has-project-color .project-drawer-toggle,
+    #project-panel.has-project-photo .project-drawer-toggle {
+      background: rgba(0, 0, 0, 0.24);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+    }
+    .drawer-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 14px;
+    }
+    .project-drawer-toggle.open .drawer-chevron { transform: rotate(180deg); }
+    .project-finance-drawer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .adv-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+    body:not(.is-light) .adv-box {
+      background: rgba(12, 15, 24, 0.78);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .adv-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .adv-kpi {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(128, 128, 128, 0.10);
+    }
+    .adv-kpi-l {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }
+    .adv-kpi-v {
+      font-size: 15px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+    .adv-bar-wrap {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.2);
+      overflow: hidden;
+      margin: 6px 0 8px;
+    }
+    .adv-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #22c55e;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .adv-methods-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .adv-method-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.14);
+    }
+    .adv-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 12px;
+      background: rgba(128, 128, 128, 0.10);
+      margin-top: 6px;
+      font-size: 12.5px;
     }
 
-    /* ===== KOLOROWE TŁO AKTYWNEGO KAFELKA (BANER + SEKCJA RZECZY) ===== */
-    #active-folder-banner.in-folder-theme {
+    /* ===== KALENDARZ PRACY KIEROWNIKA ===== */
+    .calendar-panel {
+      margin-top: 10px;
+      margin-bottom: 12px;
+      border-radius: 22px;
+      padding: 14px;
+      background: var(--surface-strong, rgba(255, 255, 255, 0.86));
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.55));
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .cal-month-nav { display: flex; align-items: center; gap: 6px; }
+    .cal-month-title {
+      font-weight: 900;
+      font-size: 15px;
+      min-width: 132px;
+      text-align: center;
+      text-transform: capitalize;
+    }
+    .cal-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .cal-worker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      background: rgba(128, 128, 128, 0.10);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cal-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 4px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(128, 128, 128, 0.18);
+      background: rgba(128, 128, 128, 0.08);
+      color: var(--text-primary);
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .cal-day:active { transform: scale(0.95); }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-day.today { border-color: var(--accent, #007aff); box-shadow: inset 0 0 0 1px var(--accent, #007aff); }
+    .cal-day.selected {
+      background: var(--accent, #007aff);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    }
+    body[data-theme="luxury"] .cal-day.selected { color: #12100a; }
+    .cal-day-num { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
+    .cal-day-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 100%; }
+    .cal-day-dots .cal-dot { width: 7px; height: 7px; }
+    .cal-details-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(128, 128, 128, 0.22); }
+    .cal-log-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      background: rgba(128, 128, 128, 0.10);
+      margin-bottom: 7px;
+    }
+    .cal-sum-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .cal-sum-table th, .cal-sum-table td {
+      padding: 7px 5px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+      text-align: left;
+    }
+    .cal-sum-table th { font-size: 10.5px; text-transform: uppercase; color: var(--text-secondary); }
+    .cal-sum-table td.num, .cal-sum-table th.num { text-align: right; white-space: nowrap; }
+
+    /* ===== KAFELEK TYMCZASOWY "BEZ FOLDERU" ===== */
+    .tile.tile-unfiled { border: 2px dashed rgba(255, 255, 255, 0.55); }
+
+    /* ===== KOLOROWE TŁO + ZDJĘCIE POD KOLOREM AKTYWNEGO KAFELKA ===== */
+    #active-folder-banner.in-folder-theme,
+    #segment-items.in-folder-theme {
+      position: relative;
+      overflow: visible;
       background: var(--active-folder-bg);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    #active-folder-banner.in-folder-theme > *:not(.panel-bg-clip),
+    #segment-items.in-folder-theme > *:not(.panel-bg-clip) {
+      position: relative;
+      z-index: 1;
+    }
+    #active-folder-banner.in-folder-theme .panel-bg-tint,
+    #segment-items.in-folder-theme .panel-bg-tint {
+      background: var(--active-folder-bg);
+      opacity: 0.72;
+      mix-blend-mode: multiply;
+    }
+    #active-folder-banner.in-folder-theme {
       color: #fff;
       border-radius: 20px;
       padding: 13px 14px;
       margin-bottom: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.32);
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
     }
     #active-folder-banner.in-folder-theme #active-folder-title {
       color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
     }
-    #active-folder-banner.in-folder-theme #active-folder-meta {
-      color: rgba(255, 255, 255, 0.9);
-    }
+    #active-folder-banner.in-folder-theme #active-folder-meta { color: rgba(255, 255, 255, 0.92); }
     #active-folder-banner.in-folder-theme .pill-tool-btn,
     #active-folder-banner.in-folder-theme .icon-btn,
     #segment-items.in-folder-theme > .section-head .icon-btn {
@@ -95,266 +654,95 @@
       border-color: #ffffff;
       font-weight: 800;
     }
-    .folder-actions-bar {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-    .folder-actions-bar .menu-wrap {
-      flex: 1;
-      min-width: 132px;
-    }
-    .folder-actions-bar .menu-wrap > button {
-      width: 100%;
-      justify-content: center;
-    }
-    .folder-rec-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
+    .folder-actions-bar { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .folder-actions-bar .menu-wrap { flex: 1; min-width: 132px; }
+    .folder-actions-bar .menu-wrap > button { width: 100%; justify-content: center; }
+    .folder-rec-pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
     .folder-rec-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 19px;
-      height: 19px;
-      padding: 0 5px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 900;
-      background: rgba(0, 0, 0, 0.28);
-      color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+      font-size: 11px; font-weight: 900; background: rgba(0, 0, 0, 0.28); color: #fff;
     }
-    #segment-items.in-folder-theme {
-      background: var(--active-folder-bg);
-      border-radius: 22px;
-      padding: 14px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
-    }
-    #segment-items.in-folder-theme #items-section-title {
-      color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-    }
+    #segment-items.in-folder-theme { border-radius: 22px; padding: 14px 12px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18); }
+    #segment-items.in-folder-theme #items-section-title { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32); }
     #segment-items.in-folder-theme .empty-state {
-      background: rgba(0, 0, 0, 0.24);
-      color: #fff;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.28); color: #fff; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.22);
     }
-    #segment-items.in-folder-theme .empty-state * {
-      color: #fff !important;
-    }
+    #segment-items.in-folder-theme .empty-state * { color: #fff !important; }
     body.is-light #segment-items.in-folder-theme .card,
     body.is-light #segment-items.in-folder-theme .form-input,
     body.is-light #segment-items.in-folder-theme .filter-dropdown-btn {
-      background: rgba(255, 255, 255, 0.93);
-      color: #111827;
-      border-color: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.93); color: #111827; border-color: rgba(255, 255, 255, 0.6);
     }
     body:not(.is-light) #segment-items.in-folder-theme .card,
     body:not(.is-light) #segment-items.in-folder-theme .form-input,
     body:not(.is-light) #segment-items.in-folder-theme .filter-dropdown-btn {
-      background: rgba(15, 17, 25, 0.85);
-      color: #f8fafc;
-      border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(15, 17, 25, 0.85); color: #f8fafc; border-color: rgba(255, 255, 255, 0.18);
     }
-    body.is-light .in-folder-theme .dropdown-menu {
-      background: rgba(255, 255, 255, 0.98);
-      color: #111827;
-    }
-    body:not(.is-light) .in-folder-theme .dropdown-menu {
-      background: rgba(18, 20, 28, 0.98);
-      color: #f8fafc;
-    }
+    body.is-light .in-folder-theme .dropdown-menu { background: rgba(255, 255, 255, 0.98); color: #111827; }
+    body:not(.is-light) .in-folder-theme .dropdown-menu { background: rgba(18, 20, 28, 0.98); color: #f8fafc; }
     #segment-items.in-folder-theme .search-row .icon-btn,
     #segment-items.in-folder-theme .filter-bar-row > .icon-btn {
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.22); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35);
     }
-    .bulk-actions {
-      display: flex !important;
-      flex-wrap: wrap;
-      gap: 6px;
+    .bulk-actions { display: flex !important; flex-wrap: wrap; gap: 6px; }
+    .bulk-actions button { flex: 1 1 auto; min-width: 82px; }
+
+    /* ===== CHECKBOXY EKSPORTU EXCEL & EKIPA ===== */
+    .csv-cols-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 10px 0 12px; }
+    .csv-col-opt {
+      display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 11px;
+      background: rgba(128, 128, 128, 0.10); font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
-    .bulk-actions button {
-      flex: 1 1 auto;
-      min-width: 82px;
+    .csv-col-opt input { width: 16px; height: 16px; accent-color: var(--accent, #007aff); }
+    .member-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px; border-radius: 14px; background: rgba(128, 128, 128, 0.10); margin-bottom: 8px; flex-wrap: wrap;
     }
 
-    /* ===== APARAT SERYJNY (10-20 ZDJĘĆ POD RZĄD) ===== */
-    .burst-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: #000;
-      display: none;
-      flex-direction: column;
-      color: #fff;
-    }
-    .burst-overlay.open {
-      display: flex;
-    }
+    /* ===== APARAT SERYJNY ===== */
+    .burst-overlay { position: fixed; inset: 0; z-index: 9999; background: #000; display: none; flex-direction: column; color: #fff; }
+    .burst-overlay.open { display: flex; }
     .burst-top {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 3;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: max(14px, env(safe-area-inset-top)) 14px 12px;
       background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent);
     }
     .burst-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 800;
-      background: rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      max-width: 58vw;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 800; background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      max-width: 58vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .burst-stage {
-      position: relative;
-      flex: 1;
-      overflow: hidden;
-      background: #09090b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #burst-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .burst-flash {
-      position: absolute;
-      inset: 0;
-      background: #fff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.14s ease-out;
-      z-index: 4;
-    }
-    .burst-flash.flash {
-      opacity: 0.75;
-    }
+    .burst-stage { position: relative; flex: 1; overflow: hidden; background: #09090b; display: flex; align-items: center; justify-content: center; }
+    #burst-video { width: 100%; height: 100%; object-fit: cover; }
+    .burst-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.14s ease-out; z-index: 4; }
+    .burst-flash.flash { opacity: 0.75; }
     .burst-fallback {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 24px;
-      text-align: center;
-      background: #11131a;
-      z-index: 2;
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; padding: 24px; text-align: center; background: #11131a; z-index: 2;
     }
-    .burst-bottom {
-      background: rgba(10, 10, 14, 0.94);
-      padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .burst-thumbs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      min-height: 62px;
-      align-items: center;
-    }
-    .burst-thumb-wrap {
-      position: relative;
-      width: 52px;
-      height: 52px;
-      flex-shrink: 0;
-    }
-    .burst-thumb-wrap img {
-      width: 52px;
-      height: 52px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-    }
+    .burst-bottom { background: rgba(10, 10, 14, 0.94); padding: 10px 14px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .burst-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; min-height: 62px; align-items: center; }
+    .burst-thumb-wrap { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
+    .burst-thumb-wrap img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, 0.45); }
     .burst-thumb-del {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: none;
-      background: #ef4444;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%; border: none;
+      background: #ef4444; color: #fff; font-size: 12px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .burst-controls {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-    }
+    .burst-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
     .burst-shutter {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      border: 4px solid #fff;
-      background: rgba(255, 255, 255, 0.2);
-      padding: 5px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.08s ease;
+      width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff;
+      background: rgba(255, 255, 255, 0.2); padding: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .burst-shutter:active {
-      transform: scale(0.9);
-    }
-    .burst-shutter-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #fff;
-    }
+    .burst-shutter:active { transform: scale(0.9); }
+    .burst-shutter-inner { width: 100%; height: 100%; border-radius: 50%; background: #fff; }
     .burst-done-btn {
-      justify-self: end;
-      padding: 11px 14px;
-      border-radius: 14px;
-      border: none;
-      background: #22c55e;
-      color: #fff;
-      font-weight: 900;
-      font-size: 13.5px;
-      cursor: pointer;
-      white-space: nowrap;
+      justify-self: end; padding: 11px 14px; border-radius: 14px; border: none;
+      background: #22c55e; color: #fff; font-weight: 900; font-size: 13.5px; cursor: pointer; white-space: nowrap;
     }
-    .burst-done-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    .burst-done-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -385,8 +773,61 @@
     <div class="bg-grain"></div>
   </div>
 
+  <!-- ==================== EKRAN LOGOWANIA / REJESTRACJI ==================== -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-card">
+      <div class="brand-lockup" style="justify-content:center;margin-bottom:6px">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <path d="m4 11 16-3-1-4a2 2 0 0 0-2.4-1.5L5.2 4.8A2 2 0 0 0 3.7 7.2L4 11Z"/>
+            <path d="m8.5 4.2 2 5.4"/><path d="m14.5 3 2 5.4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">FILMBANDIT<span>.STUDIO</span></div>
+          <div class="brand-sub" data-i18n="app_sub_auth">ZWROTY &amp; ROZLICZENIA</div>
+        </div>
+      </div>
+
+      <!-- WYBÓR JĘZYKA NA EKRANIE LOGOWANIA -->
+      <div class="lang-row" style="padding:4px 0 2px">
+        <button type="button" class="lang-flag-btn active" data-lang-btn="pl">🇵🇱 PL</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="uk">🇺🇦 UA</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="en">🇬🇧 EN</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="de">🇩🇪 DE</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="auth-tab-login" data-auth-mode="login" data-i18n="auth_login_tab">Zaloguj się</button>
+        <button type="button" class="auth-tab" id="auth-tab-register" data-auth-mode="register" data-i18n="auth_register_tab">Załóż konto</button>
+      </div>
+
+      <div class="auth-error hidden" id="auth-error"></div>
+
+      <form id="form-auth">
+        <div class="form-group hidden" id="auth-name-wrap">
+          <label class="form-label" data-i18n="auth_name_label">Imię / ksywa w ekipie</label>
+          <input class="form-input" id="auth-name" data-i18n-placeholder="auth_name_ph" placeholder="np. Marcin / Kasia Kostiumy" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="auth_email_label">Adres e-mail *</label>
+          <input class="form-input" id="auth-email" type="email" required placeholder="twoj@email.pl" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="auth_pass_label">Hasło (min. 6 znaków) *</label>
+          <input class="form-input" id="auth-password" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn-primary" id="btn-auth-submit" style="width:100%" data-i18n="auth_btn_login">Zaloguj się</button>
+      </form>
+      <div style="text-align:center;font-size:11.5px;color:var(--text-secondary);margin-top:12px">
+        © 2027 Marcin Wojda • All Rights Reserved
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
-    <!-- TOP HEADER (TYLKO LOGO + INSTA + MENU ☰) -->
+    <!-- TOP HEADER: LOGO + KALENDARZ + INSTA + MENU ☰ -->
     <header class="top-header">
       <div class="brand-lockup">
         <div class="brand-emblem" aria-hidden="true">
@@ -398,11 +839,20 @@
         </div>
         <div class="brand-text">
           <div class="brand-name">FILMBANDIT<span>.STUDIO</span></div>
-          <div class="brand-sub">ZWROTY &amp; ZAKUPY</div>
+          <div class="brand-sub" data-i18n="app_sub">ZWROTY &amp; ZAKUPY</div>
         </div>
       </div>
 
       <div class="header-actions">
+        <button type="button" class="icon-btn cal-header-btn" id="btn-toggle-calendar" title="Kalendarz pracy i dniówek" aria-label="Kalendarz pracy i dniówek">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </button>
+
         <a class="ig-badge" href="https://www.instagram.com/filmbanditstudio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @filmbanditstudio">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
@@ -422,112 +872,220 @@
           </button>
 
           <div class="dropdown-menu" id="menu-top" role="menu">
+            <div class="user-menu-header" id="menu-user-info">
+              <strong id="menu-user-name">Użytkownik</strong>
+              <span id="menu-user-email">—</span>
+            </div>
+
+            <!-- SZYBKI WYBÓR JĘZYKA W MENU ☰ -->
+            <div class="lang-row">
+              <button type="button" class="lang-flag-btn active" data-lang-btn="pl">🇵🇱 PL</button>
+              <button type="button" class="lang-flag-btn" data-lang-btn="uk">🇺🇦 UA</button>
+              <button type="button" class="lang-flag-btn" data-lang-btn="en">🇬🇧 EN</button>
+              <button type="button" class="lang-flag-btn" data-lang-btn="de">🇩🇪 DE</button>
+            </div>
+            <div class="menu-divider"></div>
+
             <button type="button" class="menu-item" id="btn-pin-status" role="menuitem">
               <span class="mi-ico" id="pin-menu-ico">🔒</span>
-              <span id="pin-menu-label">PIN do Skanera AI</span>
+              <span id="pin-menu-label" data-i18n="menu_pin">PIN do Skanera AI</span>
             </button>
             <button type="button" class="menu-item" id="btn-open-app-qr" role="menuitem">
               <span class="mi-ico">📲</span>
-              <span>Kod QR i instalacja</span>
+              <span data-i18n="menu_qr">Kod QR i instalacja</span>
             </button>
-            <button type="button" class="menu-item" id="btn-open-export" role="menuitem">
+            <button type="button" class="menu-item finance-only" id="btn-open-export" role="menuitem">
               <span class="mi-ico">💾</span>
-              <span>Zapisz / Eksportuj</span>
+              <span data-i18n="menu_export">Zapisz / Eksportuj</span>
+            </button>
+            <button type="button" class="menu-item admin-only" id="btn-open-admin-stats" role="menuitem">
+              <span class="mi-ico">📊</span>
+              <span data-i18n="menu_admin">Statystyki użytkowników</span>
             </button>
             <div class="menu-divider"></div>
             <button type="button" class="menu-item" id="btn-open-settings" role="menuitem">
               <span class="mi-ico">🎨</span>
-              <span>Motywy i ustawienia</span>
+              <span data-i18n="menu_themes">Motywy (w tym LUXURY)</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item" id="btn-logout" role="menuitem" style="color:var(--danger)">
+              <span class="mi-ico">🚪</span>
+              <span data-i18n="menu_logout">Wyloguj się</span>
             </button>
           </div>
         </div>
       </div>
     </header>
 
-    <!-- SEGMENT 1: PROJEKT + STATYSTYKI (PODŚWIETLONY KOLOREM PROJEKTU) -->
+    <!-- SEGMENT 1: PROJEKT (KOLOR + ZDJĘCIE W TLE + WYSUWANY PANEL ZALICZEK POD ▾) -->
     <section class="glass-panel" id="project-panel">
+      <div class="panel-bg-clip" aria-hidden="true">
+        <img class="panel-bg-photo hidden" id="project-bg-img" alt="" />
+        <div class="panel-bg-tint"></div>
+      </div>
+
       <div class="project-row">
         <select class="project-select" id="project-select">
-          <option value="">Ładowanie projektów…</option>
+          <option value="" data-i18n="proj_loading">Ładowanie projektów…</option>
         </select>
-        <button type="button" class="pill-tool-btn primary" id="btn-new-project">+ Projekt</button>
+        <button type="button" class="pill-tool-btn primary" id="btn-new-project" data-i18n="btn_new_proj">+ Projekt</button>
 
         <div class="menu-wrap">
           <button type="button" class="icon-btn menu-trigger" data-menu="menu-project" title="Opcje projektu" aria-label="Opcje projektu" aria-expanded="false">⋮</button>
           <div class="dropdown-menu" id="menu-project" role="menu">
-            <button type="button" class="menu-item" id="btn-edit-project" role="menuitem">
+            <button type="button" class="menu-item finance-only" id="btn-edit-project" role="menuitem">
               <span class="mi-ico">✏️</span>
-              <span>Edytuj projekt i kolor</span>
+              <span data-i18n="proj_edit">Edytuj projekt, kolor i tło</span>
             </button>
-            <button type="button" class="menu-item" id="btn-share-project" role="menuitem">
+            <button type="button" class="menu-item finance-only" id="btn-project-members" role="menuitem">
+              <span class="mi-ico">👥</span>
+              <span data-i18n="proj_members">Ekipa projektu i uprawnienia</span>
+            </button>
+            <button type="button" class="menu-item finance-only" id="btn-share-project" role="menuitem">
               <span class="mi-ico">📤</span>
-              <span>Wyślij projekt (QR / Link)</span>
+              <span data-i18n="proj_share">Wyślij projekt (QR / Link)</span>
             </button>
-            <div class="menu-divider"></div>
-            <button type="button" class="menu-item" id="btn-proj-export-zip" role="menuitem">
-              <span class="mi-ico">📦</span>
-              <span>Eksportuj ZIP ze zdjęciami</span>
-            </button>
-            <button type="button" class="menu-item" id="btn-proj-export-csv" role="menuitem">
+            <div class="menu-divider finance-only"></div>
+            <button type="button" class="menu-item finance-only" id="btn-proj-export-csv" role="menuitem">
               <span class="mi-ico">📊</span>
-              <span>Zapisz CSV (Excel)</span>
+              <span data-i18n="proj_excel">Excel (CSV) — wybór kolumn</span>
             </button>
-            <button type="button" class="menu-item" id="btn-proj-export-json" role="menuitem">
+            <button type="button" class="menu-item finance-only" id="btn-proj-export-zip" role="menuitem">
+              <span class="mi-ico">📦</span>
+              <span data-i18n="proj_zip">Eksportuj ZIP ze zdjęciami</span>
+            </button>
+            <button type="button" class="menu-item finance-only" id="btn-proj-export-json" role="menuitem">
               <span class="mi-ico">💾</span>
-              <span>Kopia zapasowa / Import</span>
+              <span data-i18n="proj_backup">Kopia zapasowa / Import</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div class="stats-grid" id="stats-strip">
-        <div class="stat-card">
-          <div class="stat-label">Wydane</div>
-          <div class="stat-val" id="stat-spent">0 zł</div>
+      <!-- STRZAŁECZKA W DÓŁ: ROZWIJA KWOTY I PEŁNE ZARZĄDZANIE ZALICZKAMI -->
+      <button type="button" class="project-drawer-toggle finance-only" id="btn-toggle-finance-panel" aria-expanded="false">
+        <span id="finance-toggle-summary" data-i18n="fin_toggle">💰 Kwoty i zaliczki projektu</span>
+        <span class="drawer-chevron">▾</span>
+      </button>
+
+      <!-- WYSUWANY PANEL KWOT I ZALICZEK -->
+      <div class="project-finance-drawer hidden finance-only" id="project-finance-drawer">
+        <div class="stats-grid" id="stats-strip">
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stat_spent">Wydane</div>
+            <div class="stat-val" id="stat-spent">0 zł</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stat_toreturn">Do zwrotu</div>
+            <div class="stat-val" id="stat-toreturn" style="color:var(--warning)">0 zł</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stat_returned">Zwrócone</div>
+            <div class="stat-val" id="stat-returned" style="color:var(--success)">0 zł</div>
+          </div>
+          <div class="stat-card" id="stat-urgent-card">
+            <div class="stat-label" data-i18n="stat_urgent">Pilne ≤5d</div>
+            <div class="stat-val" id="stat-urgent">0</div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Do zwrotu</div>
-          <div class="stat-val" id="stat-toreturn" style="color:var(--warning)">0 zł</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Zwrócone</div>
-          <div class="stat-val" id="stat-returned" style="color:var(--success)">0 zł</div>
-        </div>
-        <div class="stat-card" id="stat-urgent-card">
-          <div class="stat-label">Pilne ≤5d</div>
-          <div class="stat-val" id="stat-urgent">0</div>
+
+        <div class="adv-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <strong style="font-size:13.5px" data-i18n="adv_title">💼 Zaliczki i rozliczenie projektu</strong>
+            <span id="adv-percent-badge" class="badge dl-ok">0%</span>
+          </div>
+
+          <div class="adv-kpi-grid">
+            <div class="adv-kpi">
+              <div class="adv-kpi-l" data-i18n="adv_in">Suma zaliczek</div>
+              <div class="adv-kpi-v" id="adv-total-in">0 zł</div>
+            </div>
+            <div class="adv-kpi">
+              <div class="adv-kpi-l" data-i18n="adv_out">Faktury / Wydatki</div>
+              <div class="adv-kpi-v" id="adv-total-out">0 zł</div>
+            </div>
+            <div class="adv-kpi">
+              <div class="adv-kpi-l" id="adv-balance-label" data-i18n="adv_bal_left">Saldo do wydania</div>
+              <div class="adv-kpi-v" id="adv-balance-val">0 zł</div>
+            </div>
+            <div class="adv-kpi">
+              <div class="adv-kpi-l" data-i18n="adv_forecast">Wróci ze zwrotów</div>
+              <div class="adv-kpi-v" id="adv-forecast-val" style="color:var(--success)">0 zł</div>
+            </div>
+          </div>
+
+          <div class="adv-bar-wrap"><div class="adv-bar-fill" id="adv-bar-fill"></div></div>
+
+          <div class="adv-methods-row" id="adv-methods-row">
+            <span class="adv-method-pill">💵 Gotówka: 0 zł</span>
+            <span class="adv-method-pill">🏦 Przelew: 0 zł</span>
+            <span class="adv-method-pill">💳 Karta: 0 zł</span>
+          </div>
+
+          <div class="btn-row" style="gap:6px;margin-bottom:8px">
+            <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-add-advance" data-i18n="adv_add">+ Dodaj zaliczkę</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-copy-finance-report" data-i18n="adv_report">📋 Raport</button>
+            <button type="button" class="btn-secondary btn-sm" id="btn-open-csv-from-fin" data-i18n="adv_excel">📊 Excel</button>
+          </div>
+
+          <div id="advances-list"></div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== KALENDARZ PRACY KIEROWNIKA (POD PROJEKTEM) ==================== -->
+    <section class="calendar-panel hidden" id="calendar-panel">
+      <div class="cal-head">
+        <div class="cal-month-nav">
+          <button type="button" class="icon-btn" id="btn-cal-prev" title="Poprzedni miesiąc">◀</button>
+          <div class="cal-month-title" id="cal-month-label">Styczeń 2027</div>
+          <button type="button" class="icon-btn" id="btn-cal-next" title="Następny miesiąc">▶</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="pill-tool-btn primary write-only" id="btn-cal-add-worker" data-i18n="cal_add_worker">+ Osoba</button>
+          <button type="button" class="pill-tool-btn hidden" id="btn-cal-clear-sel" data-i18n="cal_clear">Wyczyść</button>
+          <button type="button" class="icon-btn" id="btn-cal-close" title="Zamknij kalendarz">✕</button>
+        </div>
+      </div>
+
+      <div class="cal-legend" id="cal-workers-legend"></div>
+
+      <div class="cal-weekdays" id="cal-weekdays">
+        <span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>Sb</span><span>Nd</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div class="cal-details-box" id="cal-details-box"></div>
     </section>
 
     <!-- ==================== VIEW 1: PULPIT (KAFELKI) LUB WNĘTRZE KAFELKA ==================== -->
     <section class="view active" id="view-items">
 
-      <!-- PULPIT: WYŁĄCZNIE KAFELKI / FOLDERY (BEZ DUPLIKOWANIA LISTY RZECZY) -->
+      <!-- PULPIT: WYŁĄCZNIE KAFELKI / FOLDERY -->
       <div id="folders-section" class="dashboard-segment segment-folders">
         <div class="section-head">
-          <span class="section-title">📁 Foldery / Sklepy</span>
+          <span class="section-title" data-i18n="sec_folders">📁 Foldery / Sklepy</span>
           <div class="btn-row" style="gap:6px;align-items:center">
-            <button type="button" class="pill-tool-btn primary" id="btn-new-folder">+ Kafelek</button>
-            <div class="menu-wrap">
+            <button type="button" class="pill-tool-btn primary write-only" id="btn-new-folder" data-i18n="btn_new_folder">+ Kafelek</button>
+            <div class="menu-wrap write-only">
               <button type="button" class="icon-btn menu-trigger" id="btn-folders-menu-trigger" data-menu="menu-folders" title="Opcje folderów" aria-label="Opcje folderów" aria-expanded="false">⋮</button>
               <div class="dropdown-menu" id="menu-folders" role="menu">
                 <button type="button" class="menu-item" id="btn-toggle-folder-reorder" role="menuitem">
                   <span class="mi-ico">↕</span>
-                  <span>Zmień kolejność</span>
+                  <span data-i18n="opt_reorder">Zmień kolejność</span>
                 </button>
                 <div class="menu-divider"></div>
-                <button type="button" class="menu-item" id="btn-pick-share-folder" role="menuitem">
+                <button type="button" class="menu-item finance-only" id="btn-pick-share-folder" role="menuitem">
                   <span class="mi-ico">📤</span>
-                  <span>Wyślij kafelek (QR / Link)</span>
+                  <span data-i18n="opt_share_folder">Wyślij kafelek (QR / Link)</span>
                 </button>
                 <button type="button" class="menu-item" id="btn-pick-edit-folder" role="menuitem">
                   <span class="mi-ico">✏️</span>
-                  <span>Edytuj kafelek</span>
+                  <span data-i18n="opt_edit_folder">Edytuj kafelek</span>
                 </button>
-                <button type="button" class="menu-item" id="btn-folders-export" role="menuitem">
+                <button type="button" class="menu-item finance-only" id="btn-folders-export" role="menuitem">
                   <span class="mi-ico">💾</span>
-                  <span>Eksportuj / Zapisz</span>
+                  <span data-i18n="opt_export">Eksportuj / Zapisz</span>
                 </button>
               </div>
             </div>
@@ -540,7 +1098,7 @@
         </div>
 
         <div class="slider-row" id="folder-slider-row">
-          <span>Kafelki</span>
+          <span data-i18n="lbl_tiles">Kafelki</span>
           <input type="range" id="grid-slider" min="2" max="5" step="1" value="3" />
           <span id="grid-label" style="min-width:68px;text-align:right;color:var(--text-primary)">3 w rzędzie</span>
         </div>
@@ -548,101 +1106,110 @@
         <div class="tiles-grid" id="folders-grid"></div>
       </div>
 
-      <!-- WNĘTRZE KAFELKA: NAGŁÓWEK W KOLORZE KAFELKA -->
+      <!-- WNĘTRZE KAFELKA: NAGŁÓWEK W KOLORZE + ZDJĘCIE POD KOLOREM -->
       <div class="folder-active-banner hidden" id="active-folder-banner">
+        <div class="panel-bg-clip" aria-hidden="true">
+          <img class="panel-bg-photo hidden" id="active-folder-bg-img" alt="" />
+          <div class="panel-bg-tint"></div>
+        </div>
+
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
-            <button type="button" class="pill-tool-btn" id="btn-exit-folder">← Foldery</button>
+            <button type="button" class="pill-tool-btn" id="btn-exit-folder" data-i18n="btn_back_folders">← Foldery</button>
             <div style="min-width:0">
               <div style="font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="active-folder-title">Folder</div>
               <div style="font-size:11.5px" id="active-folder-meta"></div>
             </div>
           </div>
 
-          <div class="menu-wrap" id="active-folder-more-wrap">
+          <div class="menu-wrap write-only" id="active-folder-more-wrap">
             <button type="button" class="icon-btn menu-trigger" data-menu="menu-active-folder" title="Opcje tego folderu" aria-label="Opcje tego folderu" aria-expanded="false">⋮</button>
             <div class="dropdown-menu" id="menu-active-folder" role="menu">
               <button type="button" class="menu-item" id="btn-folder-edit" role="menuitem">
                 <span class="mi-ico">✏️</span>
-                <span>Edytuj kafelek</span>
+                <span data-i18n="opt_edit_folder">Edytuj kafelek</span>
               </button>
-              <button type="button" class="menu-item" id="btn-folder-share" role="menuitem">
+              <button type="button" class="menu-item finance-only" id="btn-folder-share" role="menuitem">
                 <span class="mi-ico">📤</span>
-                <span>Wyślij ten folder (QR/Link)</span>
+                <span data-i18n="opt_share_folder">Wyślij ten folder (QR/Link)</span>
               </button>
-              <button type="button" class="menu-item" id="btn-folder-export" role="menuitem">
+              <button type="button" class="menu-item finance-only" id="btn-folder-export" role="menuitem">
                 <span class="mi-ico">💾</span>
-                <span>Eksportuj / Zapisz</span>
+                <span data-i18n="opt_export">Eksportuj / Zapisz</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- GŁÓWNE PRZYCISKI KAFELKA: DODAJ RZECZY + PARAGONY -->
         <div class="folder-actions-bar" id="active-folder-actions-bar">
-          <div class="menu-wrap">
-            <button type="button" class="pill-tool-btn primary menu-trigger" id="btn-folder-add-menu" data-menu="menu-folder-add" aria-expanded="false">
+          <div class="menu-wrap write-only">
+            <button type="button" class="pill-tool-btn primary menu-trigger" id="btn-folder-add-menu" data-menu="menu-folder-add" aria-expanded="false" data-i18n="btn_add_things">
               ➕ Dodaj rzeczy ▾
             </button>
             <div class="dropdown-menu dropdown-menu-full" id="menu-folder-add" role="menu">
               <button type="button" class="menu-item" id="btn-folder-burst-camera" role="menuitem">
                 <span class="mi-ico">📷</span>
-                <span>Seria z aparatu (10–20 szt.)</span>
+                <span data-i18n="act_burst">Seria z aparatu (10–20 szt.)</span>
               </button>
               <button type="button" class="menu-item" id="btn-folder-batch-photos" role="menuitem">
                 <span class="mi-ico">🖼️</span>
-                <span>Wiele zdjęć z galerii</span>
+                <span data-i18n="act_gallery">Wiele zdjęć z galerii</span>
               </button>
               <button type="button" class="menu-item" id="btn-folder-add-item" role="menuitem">
                 <span class="mi-ico">👕</span>
-                <span>Jedna rzecz (formularz)</span>
+                <span data-i18n="act_single_item">Jedna rzecz (formularz)</span>
               </button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" id="btn-folder-scan-receipt" role="menuitem">
                 <span class="mi-ico">🧾</span>
-                <span>Skanuj paragon (AI) do kafelka</span>
+                <span data-i18n="act_scan_inv">Dodaj fakturę (Skan AI)</span>
               </button>
             </div>
           </div>
 
           <button type="button" class="pill-tool-btn folder-rec-pill" id="btn-folder-receipts">
-            <span>🧾 Paragony</span>
+            <span data-i18n="btn_invoices">🧾 Faktury</span>
             <span class="folder-rec-count" id="folder-receipts-count">0</span>
           </button>
         </div>
       </div>
 
-      <!-- WNĘTRZE KAFELKA: LISTA RZECZY (UKRYTA NA PULPICIE, WIDOCZNA DOPIERO W KAFELKU) -->
+      <!-- WNĘTRZE KAFELKA: LISTA RZECZY (ZDJĘCIE POD KOLOREM) -->
       <div class="dashboard-segment segment-items hidden" id="segment-items">
+        <div class="panel-bg-clip" aria-hidden="true">
+          <img class="panel-bg-photo hidden" id="segment-items-bg-img" alt="" />
+          <div class="panel-bg-tint"></div>
+        </div>
+
         <div class="section-head">
           <span class="section-title" id="items-section-title">📦 Rzeczy w kafelku</span>
-          <div class="menu-wrap">
+          <div class="menu-wrap write-only">
             <button type="button" class="icon-btn menu-trigger" id="btn-items-menu-trigger" data-menu="menu-items" title="Opcje listy rzeczy" aria-label="Opcje listy rzeczy" aria-expanded="false">⋮</button>
             <div class="dropdown-menu" id="menu-items" role="menu">
               <button type="button" class="menu-item" id="btn-toggle-select" role="menuitem">
                 <span class="mi-ico">☑️</span>
-                <span>Zaznacz wiele</span>
+                <span data-i18n="opt_sel_many">Zaznacz wiele</span>
               </button>
               <button type="button" class="menu-item" id="btn-select-all-items" role="menuitem">
                 <span class="mi-ico">✅</span>
-                <span>Zaznacz wszystko</span>
+                <span data-i18n="opt_sel_all">Zaznacz wszystko</span>
               </button>
               <button type="button" class="menu-item" id="btn-toggle-item-reorder" role="menuitem">
                 <span class="mi-ico">↕</span>
-                <span>Przesuwaj rzeczy</span>
+                <span data-i18n="opt_reorder_items">Przesuwaj rzeczy</span>
               </button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item" id="btn-quick-burst-camera" role="menuitem">
                 <span class="mi-ico">📷</span>
-                <span>Seria z aparatu (10–20 szt.)</span>
+                <span data-i18n="act_burst">Seria z aparatu (10–20 szt.)</span>
               </button>
               <button type="button" class="menu-item" id="btn-quick-batch-photos" role="menuitem">
                 <span class="mi-ico">🖼️</span>
-                <span>Import wielu z galerii</span>
+                <span data-i18n="opt_import_gal">Import wielu z galerii</span>
               </button>
-              <button type="button" class="menu-item" id="btn-items-export" role="menuitem">
+              <button type="button" class="menu-item finance-only" id="btn-items-export" role="menuitem">
                 <span class="mi-ico">💾</span>
-                <span>Eksportuj / Zapisz</span>
+                <span data-i18n="opt_export">Eksportuj / Zapisz</span>
               </button>
             </div>
           </div>
@@ -654,43 +1221,42 @@
         </div>
 
         <div class="search-row">
-          <input type="search" class="form-input" id="search-input" placeholder="Szukaj w tym kafelku po nazwie, kolorze, tagu, EAN…" />
+          <input type="search" class="form-input" id="search-input" data-i18n-placeholder="search_ph" placeholder="Szukaj w tym kafelku po nazwie, kolorze, tagu, EAN…" />
           <button type="button" class="icon-btn" style="height:42px;min-width:42px" id="btn-quick-ean-search" title="Skanuj EAN">📷</button>
         </div>
 
-        <!-- FILTR W KOMPAKTOWYM MENU POD WYSZUKIWARKĄ -->
         <div class="filter-bar-row">
           <div class="menu-wrap" style="flex:1">
             <button type="button" class="filter-dropdown-btn menu-trigger" id="btn-filter-menu" data-menu="menu-filter" aria-expanded="false">
               <span class="filter-btn-left">
                 <span class="filter-btn-ico">⚡</span>
-                <span>Filtr: <b id="active-filter-label">Wszystkie</b></span>
+                <span><span data-i18n="filter_prefix">Filtr:</span> <b id="active-filter-label" data-i18n="filter_all">Wszystkie</b></span>
               </span>
               <span class="filter-chevron">▾</span>
             </button>
             <div class="dropdown-menu dropdown-menu-full" id="menu-filter" role="menu">
               <div id="status-filters">
-                <button type="button" class="menu-item active" data-filter="all" data-label="Wszystkie" role="menuitem">
-                  <span class="mi-ico">📦</span><span>Wszystkie</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item active" data-filter="all" data-i18n-key="filter_all" role="menuitem">
+                  <span class="mi-ico">📦</span><span data-i18n="filter_all">Wszystkie</span><span class="mi-check">✓</span>
                 </button>
-                <button type="button" class="menu-item menu-item-urgent" data-filter="urgent" data-label="🔥 Pilne" role="menuitem">
-                  <span class="mi-ico">🔥</span><span>Pilne (≤5 dni)</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item menu-item-urgent" data-filter="urgent" data-i18n-key="filter_urgent" role="menuitem">
+                  <span class="mi-ico">🔥</span><span data-i18n="filter_urgent">Pilne (≤5 dni)</span><span class="mi-check">✓</span>
                 </button>
                 <div class="menu-divider"></div>
-                <button type="button" class="menu-item" data-filter="kupione" data-label="Kupione" role="menuitem">
-                  <span class="mi-ico">🛍️</span><span>Kupione</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item" data-filter="kupione" data-i18n-key="st_kupione" role="menuitem">
+                  <span class="mi-ico">🛍️</span><span data-i18n="st_kupione">Kupione</span><span class="mi-check">✓</span>
                 </button>
-                <button type="button" class="menu-item" data-filter="na_planie" data-label="Na planie" role="menuitem">
-                  <span class="mi-ico">🎬</span><span>Na planie</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item" data-filter="na_planie" data-i18n-key="st_na_planie" role="menuitem">
+                  <span class="mi-ico">🎬</span><span data-i18n="st_na_planie">Na planie</span><span class="mi-check">✓</span>
                 </button>
-                <button type="button" class="menu-item" data-filter="do_zwrotu" data-label="Do zwrotu" role="menuitem">
-                  <span class="mi-ico">↩️</span><span>Do zwrotu</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item" data-filter="do_zwrotu" data-i18n-key="st_do_zwrotu" role="menuitem">
+                  <span class="mi-ico">↩️</span><span data-i18n="st_do_zwrotu">Do zwrotu</span><span class="mi-check">✓</span>
                 </button>
-                <button type="button" class="menu-item" data-filter="zwrocone" data-label="Zwrócone" role="menuitem">
-                  <span class="mi-ico">✅</span><span>Zwrócone</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item" data-filter="zwrocone" data-i18n-key="st_zwrocone" role="menuitem">
+                  <span class="mi-ico">✅</span><span data-i18n="st_zwrocone">Zwrócone</span><span class="mi-check">✓</span>
                 </button>
-                <button type="button" class="menu-item" data-filter="zostaje" data-label="Zostaje" role="menuitem">
-                  <span class="mi-ico">📌</span><span>Zostaje</span><span class="mi-check">✓</span>
+                <button type="button" class="menu-item" data-filter="zostaje" data-i18n-key="st_zostaje" role="menuitem">
+                  <span class="mi-ico">📌</span><span data-i18n="st_zostaje">Zostaje</span><span class="mi-check">✓</span>
                 </button>
               </div>
             </div>
@@ -704,62 +1270,62 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: SHOP MODE (ADD) ==================== -->
+    <!-- ==================== VIEW 2: DODAJ ==================== -->
     <section class="view" id="view-add">
       <div class="hero-grid">
-        <button class="hero-btn primary" id="act-burst-camera">
+        <button class="hero-btn primary write-only" id="act-burst-camera">
           <div class="hero-icon">📷</div>
           <div>
-            <div class="hero-title">Seria zdjęć z aparatu (10–20 szt.)</div>
-            <div class="hero-desc">Cykasz rzeczy jedną po drugiej bez zamykania aparatu, potem AI opisuje i wrzuca do kafelka.</div>
+            <div class="hero-title" data-i18n="add_burst_t">Seria zdjęć z aparatu (10–20 szt.)</div>
+            <div class="hero-desc" data-i18n="add_burst_d">Cykasz rzeczy jedną po drugiej bez zamykania aparatu, potem AI opisuje i wrzuca do kafelka.</div>
           </div>
         </button>
 
-        <button class="hero-btn primary" id="act-scan-receipt">
+        <button class="hero-btn primary write-only" id="act-scan-receipt">
           <div class="hero-icon">🧾</div>
           <div>
-            <div class="hero-title">Skanuj paragon / fakturę (AI)</div>
-            <div class="hero-desc">Zrób fotkę kwitu — AI wyciągnie sklep, pozycje, ceny, termin zwrotu i podepnie do kafelka.</div>
+            <div class="hero-title" data-i18n="add_inv_ai_t">Dodaj fakturę / rachunek (Skan AI)</div>
+            <div class="hero-desc" data-i18n="add_inv_ai_d">Zrób fotkę dokumentu — AI wyciągnie sprzedawcę, pozycje, kwoty, formę płatności i podepnie do kafelka.</div>
           </div>
         </button>
 
-        <button class="hero-btn primary" id="act-batch-photos">
+        <button class="hero-btn primary write-only" id="act-batch-photos">
           <div class="hero-icon">🖼️</div>
           <div>
-            <div class="hero-title">Hurtowy import zdjęć z galerii</div>
-            <div class="hero-desc">Wrzuć naraz wiele fotek z telefonu do wybranego folderu + hurtowe opisy / auto-porządkowanie AI.</div>
+            <div class="hero-title" data-i18n="add_gal_t">Hurtowy import zdjęć z galerii</div>
+            <div class="hero-desc" data-i18n="add_gal_d">Wrzuć naraz wiele fotek z telefonu do wybranego kafelka + hurtowe opisy / auto-porządkowanie AI.</div>
           </div>
         </button>
 
-        <button class="hero-btn" id="act-add-item">
+        <button class="hero-btn write-only" id="act-manual-receipt">
+          <div class="hero-icon">✍️</div>
+          <div>
+            <div class="hero-title" data-i18n="add_inv_man_t">Dodaj fakturę ręcznie (bez AI)</div>
+            <div class="hero-desc" data-i18n="add_inv_man_d">Wpisz sprzedawcę, kwotę, formę płatności, ręczne pozycje i opcjonalne zdjęcie dokumentu.</div>
+          </div>
+        </button>
+
+        <button class="hero-btn write-only" id="act-add-item">
           <div class="hero-icon">👕</div>
           <div>
-            <div class="hero-title">Dodaj jedną rzecz + Foto AI / EAN</div>
-            <div class="hero-desc">Cykasz ciuch lub rekwizyt, AI samo go opisuje, skanujesz kod kreskowy z metki.</div>
+            <div class="hero-title" data-i18n="add_one_t">Dodaj jedną rzecz + Foto AI / EAN</div>
+            <div class="hero-desc" data-i18n="add_one_d">Cykasz ciuch lub rekwizyt, AI samo go opisuje, skanujesz kod kreskowy z metki.</div>
           </div>
         </button>
 
-        <button class="hero-btn" id="act-new-folder-from-add">
+        <button class="hero-btn write-only" id="act-new-folder-from-add">
           <div class="hero-icon">📁</div>
           <div>
-            <div class="hero-title">Nowy folder / kafelek (Sklep / Rekwizytornia)</div>
-            <div class="hero-desc">Dodaj kolorowy kafelek dla sklepu, wypożyczalni lub aktora i porządkuj w nim rzeczy.</div>
+            <div class="hero-title" data-i18n="add_tile_t">Nowy kafelek (Sklep / Rekwizytornia)</div>
+            <div class="hero-desc" data-i18n="add_tile_d">Dodaj kolorowy kafelek ze zdjęciem w tle dla sklepu, wypożyczalni lub aktora.</div>
           </div>
         </button>
 
         <button class="hero-btn" id="act-scan-ean-lookup">
           <div class="hero-icon">🏷️</div>
           <div>
-            <div class="hero-title">Szybki skaner metki EAN</div>
-            <div class="hero-desc">Sprawdź od razu w bazie po kodzie z metki albo dodaj nową pozycję.</div>
-          </div>
-        </button>
-
-        <button class="hero-btn" id="act-manual-receipt">
-          <div class="hero-icon">✍️</div>
-          <div>
-            <div class="hero-title">Dodaj paragon ręcznie (bez AI)</div>
-            <div class="hero-desc">Szybki wpis sklepu, kwoty, daty, kafelka i opcjonalne zdjęcie kwitu.</div>
+            <div class="hero-title" data-i18n="add_ean_t">Szybki skaner metki EAN</div>
+            <div class="hero-desc" data-i18n="add_ean_d">Sprawdź od razu w bazie po kodzie z metki albo dodaj nową pozycję.</div>
           </div>
         </button>
       </div>
@@ -768,23 +1334,27 @@
     <!-- ==================== VIEW 3: AI VISUAL FINDER ==================== -->
     <section class="view" id="view-find">
       <div class="card">
-        <div style="font-size:17px;font-weight:900;margin-bottom:6px">🔍 Znajdź paragon i szczegóły po rzeczy</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">
-          Trzymasz w ręku ciuch albo rekwizyt? Zrób mu fotkę lub zeskanuj metkę EAN — AI znajdzie dopasowania z podglądem <b>Szczegółów</b>, folderu i paragonu.
+        <div style="font-size:17px;font-weight:900;margin-bottom:6px" data-i18n="find_title">🔍 Znajdź fakturę i szczegóły po rzeczy</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px" data-i18n="find_desc">
+          Trzymasz w ręku ciuch albo rekwizyt? Zrób mu fotkę lub zeskanuj metkę EAN — AI znajdzie dopasowania z podglądem szczegółów, kafelka i faktury.
         </div>
         <div class="btn-row">
-          <button class="btn-primary" style="flex:1" id="btn-find-by-photo">📸 Zdjęcie rzeczy (AI)</button>
-          <button class="btn-secondary" id="btn-find-by-ean">🏷️ Skanuj EAN</button>
+          <button class="btn-primary" style="flex:1" id="btn-find-by-photo" data-i18n="find_btn_photo">📸 Zdjęcie rzeczy (AI)</button>
+          <button class="btn-secondary" id="btn-find-by-ean" data-i18n="find_btn_ean">🏷️ Skanuj EAN</button>
         </div>
       </div>
 
       <div id="find-results"></div>
     </section>
 
-    <!-- ==================== VIEW 4: RECEIPTS LIST ==================== -->
+    <!-- ==================== VIEW 4: FAKTURY I ROZLICZENIA ==================== -->
     <section class="view" id="view-receipts">
+      <div class="card write-only" style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+        <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-receipts-tab-scan" data-i18n="inv_tab_ai">🧾 Dodaj fakturę (AI)</button>
+        <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-receipts-tab-manual" data-i18n="inv_tab_man">✍️ Dodaj ręcznie</button>
+      </div>
       <div id="receipts-list">
-        <div class="loader-box"><div class="spinner"></div>Ładowanie paragonów…</div>
+        <div class="loader-box"><div class="spinner"></div>Ładowanie faktur…</div>
       </div>
     </section>
 
@@ -808,25 +1378,27 @@
   <input type="file" id="input-find-photo" accept="image/*" capture="environment" class="hidden" />
   <input type="file" id="input-manual-receipt-photo" accept="image/*" class="hidden" />
   <input type="file" id="input-folder-photo" accept="image/*" class="hidden" />
+  <input type="file" id="input-project-photo" accept="image/*" class="hidden" />
+  <input type="file" id="input-advance-photo" accept="image/*" class="hidden" />
   <input type="file" id="input-batch-photos" accept="image/*" multiple class="hidden" />
   <input type="file" id="input-burst-fallback" accept="image/*" capture="environment" class="hidden" />
   <input type="file" id="input-import-json" accept="application/json" class="hidden" />
 
-  <!-- BULK SELECTION BAR (PRZENIEŚ / KOPIUJ / STATUS / WYŚLIJ / USUŃ) -->
-  <div class="bulk-bar" id="bulk-bar">
+  <!-- BULK SELECTION BAR -->
+  <div class="bulk-bar write-only" id="bulk-bar">
     <div class="bulk-top">
       <span id="bulk-count-label">Zaznaczono: 0</span>
       <div style="display:flex;gap:8px">
-        <button type="button" class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-select-all">Wszystkie</button>
-        <button type="button" class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-cancel">Anuluj</button>
+        <button type="button" class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-select-all" data-i18n="bulk_all">Wszystkie</button>
+        <button type="button" class="pill-tool-btn" style="height:28px;padding:0 9px;font-size:11.5px" id="btn-bulk-cancel" data-i18n="bulk_cancel">Anuluj</button>
       </div>
     </div>
     <div class="bulk-actions">
-      <button type="button" class="btn-secondary btn-sm" id="btn-bulk-move">📁 Przenieś</button>
-      <button type="button" class="btn-secondary btn-sm" id="btn-bulk-copy">📑 Kopiuj</button>
-      <button type="button" class="btn-amber btn-sm" id="btn-bulk-status">🏷️ Status</button>
-      <button type="button" class="btn-primary btn-sm" id="btn-bulk-share">📤 Wyślij</button>
-      <button type="button" class="btn-danger btn-sm" id="btn-bulk-delete">🗑️ Usuń</button>
+      <button type="button" class="btn-secondary btn-sm" id="btn-bulk-move" data-i18n="bulk_move">📁 Przenieś</button>
+      <button type="button" class="btn-secondary btn-sm" id="btn-bulk-copy" data-i18n="bulk_copy">📑 Kopiuj</button>
+      <button type="button" class="btn-amber btn-sm" id="btn-bulk-status" data-i18n="bulk_status">🏷️ Status</button>
+      <button type="button" class="btn-primary btn-sm finance-only" id="btn-bulk-share" data-i18n="bulk_share">📤 Wyślij</button>
+      <button type="button" class="btn-danger btn-sm" id="btn-bulk-delete" data-i18n="bulk_delete">🗑️ Usuń</button>
     </div>
   </div>
 
@@ -834,21 +1406,37 @@
   <nav class="bottom-dock" aria-label="Nawigacja">
     <button class="nav-btn active" data-view="items">
       <span class="ico">📁</span>
-      <span>Foldery</span>
+      <span data-i18n="dock_folders">Foldery</span>
     </button>
-    <button class="nav-btn" data-view="add">
+    <button class="nav-btn write-only" data-view="add">
       <span class="ico">➕</span>
-      <span>Dodaj</span>
+      <span data-i18n="dock_add">Dodaj</span>
     </button>
     <button class="nav-btn" data-view="find">
       <span class="ico">🔍</span>
-      <span>Znajdź</span>
+      <span data-i18n="dock_find">Znajdź</span>
     </button>
     <button class="nav-btn" data-view="receipts">
       <span class="ico">🧾</span>
-      <span>Paragony</span>
+      <span data-i18n="dock_invoices">Faktury</span>
     </button>
   </nav>
+
+  <!-- ==================== MODAL: STATYSTYKI UŻYTKOWNIKÓW (TYLKO ADMIN) ==================== -->
+  <div class="modal-backdrop" id="modal-admin-stats">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" data-i18n="admin_title">📊 Statystyki użytkowników i AI</h2>
+        <button class="sheet-close" data-close="modal-admin-stats">×</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+        <button type="button" class="btn-secondary btn-sm" id="btn-refresh-admin-stats" data-i18n="admin_refresh">🔄 Odśwież dane</button>
+      </div>
+      <div id="admin-stats-body">
+        <div class="loader-box"><div class="spinner"></div>Ładowanie statystyk…</div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== FULLSCREEN: APARAT SERYJNY ==================== -->
   <div class="burst-overlay" id="modal-camera-burst">
@@ -890,16 +1478,247 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: PARAGONY TEGO KAFELKA ==================== -->
+  <!-- ==================== MODAL: DODAJ ZALICZKĘ ==================== -->
+  <div class="modal-backdrop" id="modal-advance">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">💼 Nowa zaliczka do projektu</h2>
+        <button class="sheet-close" data-close="modal-advance">×</button>
+      </div>
+      <form id="form-advance">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Kwota (zł) *</label>
+            <input class="form-input" type="number" step="0.01" id="adv-amount" required placeholder="np. 3000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data wpłaty</label>
+            <input class="form-input" type="date" id="adv-date" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Forma płatności</label>
+          <select class="form-input" id="adv-method">
+            <option value="gotowka">💵 Gotówka</option>
+            <option value="przelew">🏦 Przelew</option>
+            <option value="karta">💳 Karta firmowa</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Opis / transza</label>
+          <input class="form-input" id="adv-desc" placeholder="np. Zaliczka startowa od produkcji / kaucja" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Potwierdzenie / zdjęcie (opcjonalnie)</label>
+          <div class="img-preview-box hidden" id="adv-preview-wrap">
+            <img id="adv-preview-img" alt="Potwierdzenie zaliczki" />
+          </div>
+          <button type="button" class="btn-secondary btn-sm" id="btn-adv-pick-photo">📷 Dodaj zdjęcie potwierdzenia</button>
+        </div>
+        <button type="submit" class="btn-primary">💾 Zapisz zaliczkę</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EKIPA PROJEKTU I UPRAWNIENIA (3 ROLE) ==================== -->
+  <div class="modal-backdrop" id="modal-members">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">👥 Ekipa projektu i uprawnienia</h2>
+        <button class="sheet-close" data-close="modal-members">×</button>
+      </div>
+
+      <form id="form-member" class="card" style="margin-bottom:12px">
+        <div class="form-group">
+          <label class="form-label">Adres e-mail osoby *</label>
+          <input class="form-input" type="email" id="member-email" required placeholder="kolega@email.pl" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Imię / funkcja (opcjonalnie)</label>
+          <input class="form-input" id="member-name" placeholder="np. Kasia — Kostiumy" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Poziom uprawnień</label>
+          <select class="form-input" id="member-role">
+            <option value="full">1. Pełny dostęp (wszystko + rozliczenia)</option>
+            <option value="full_no_finance" selected>2. Pełny dostęp (rozliczenia ukryte)</option>
+            <option value="view_no_finance">3. Tylko podgląd (rozliczenia ukryte)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary btn-sm" style="width:100%">➕ Dodaj do projektu</button>
+        <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px">
+          Jeśli ta osoba nie ma jeszcze konta, projekt pojawi się u niej automatycznie po rejestracji na ten e-mail.
+        </div>
+      </form>
+
+      <div class="form-label" style="margin-bottom:6px">Osoby w tym projekcie</div>
+      <div id="members-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRACOWNIK W KALENDARZU (Z KOLOREM) ==================== -->
+  <div class="modal-backdrop" id="modal-cal-worker">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="cal-worker-modal-title">👷 Osoba w kalendarzu</h2>
+        <button class="sheet-close" data-close="modal-cal-worker">×</button>
+      </div>
+      <form id="form-cal-worker">
+        <input type="hidden" id="cw-id" />
+        <div class="form-group">
+          <label class="form-label">Imię i nazwisko / ksywa *</label>
+          <input class="form-input" id="cw-name" required placeholder="np. Tomek / Ania Asystentka" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kolor kropki w kalendarzu</label>
+          <div class="swatches-grid" id="cw-color-swatches"></div>
+        </div>
+        <div class="grid-2 finance-only">
+          <div class="form-group">
+            <label class="form-label">Domyślna dniówka (zł)</label>
+            <input class="form-input" type="number" step="0.01" id="cw-day-rate" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Godziny w dniówce</label>
+            <input class="form-input" type="number" step="0.5" id="cw-base-hours" value="10" />
+          </div>
+        </div>
+        <div class="grid-2 finance-only">
+          <div class="form-group">
+            <label class="form-label">Stawka podgodziny (zł/h)</label>
+            <input class="form-input" type="number" step="0.01" id="cw-sub-rate" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stawka nadgodziny (zł/h)</label>
+            <input class="form-input" type="number" step="0.01" id="cw-ot-rate" value="0" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-primary" style="flex:2">💾 Zapisz osobę</button>
+          <button type="button" class="btn-danger hidden" style="flex:1" id="btn-delete-cal-worker">Usuń</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WPIS DNIÓWKI / GODZIN / NADGODZIN ==================== -->
+  <div class="modal-backdrop" id="modal-cal-log">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="cal-log-modal-title">📅 Wpis dnia pracy</h2>
+        <button class="sheet-close" data-close="modal-cal-log">×</button>
+      </div>
+      <form id="form-cal-log">
+        <input type="hidden" id="cl-id" />
+        <div class="card" style="padding:9px 11px;margin-bottom:10px;font-size:12.5px">
+          <b>Wybrane dni:</b> <span id="cl-dates-label">—</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Pracownik *</label>
+          <div style="display:flex;gap:6px">
+            <select class="form-input" id="cl-worker" required style="flex:1"></select>
+            <button type="button" class="btn-secondary btn-sm" id="btn-cl-new-worker">+ Nowy</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Część dniówki (1 = pełna, 0.5 = pół)</label>
+            <input class="form-input" type="number" step="0.25" min="0" id="cl-day-fraction" value="1" />
+          </div>
+          <div class="form-group finance-only">
+            <label class="form-label">Kwota dniówki (zł)</label>
+            <input class="form-input" type="number" step="0.01" id="cl-day-rate" value="0" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Godziny</label>
+            <input class="form-input" type="number" step="0.5" min="0" id="cl-hours" value="10" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Podgodziny</label>
+            <input class="form-input" type="number" step="0.5" min="0" id="cl-subhours" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nadgodziny</label>
+            <input class="form-input" type="number" step="0.5" min="0" id="cl-overtime" value="0" />
+          </div>
+        </div>
+
+        <div class="grid-2 finance-only">
+          <div class="form-group">
+            <label class="form-label">Stawka podgodziny (zł/h)</label>
+            <input class="form-input" type="number" step="0.01" id="cl-sub-rate" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stawka nadgodziny (zł/h)</label>
+            <input class="form-input" type="number" step="0.01" id="cl-ot-rate" value="0" />
+          </div>
+        </div>
+
+        <div class="card finance-only" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px">
+          <span style="font-size:12.5px;font-weight:800">Suma za dzień:</span>
+          <strong style="font-size:17px;color:var(--accent)" id="cl-total-preview">0 zł</strong>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notatka (np. plan nocny / dojazd)</label>
+          <input class="form-input" id="cl-notes" placeholder="opcjonalnie" />
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn-primary" style="flex:2">💾 Zapisz wpis</button>
+          <button type="button" class="btn-danger hidden" style="flex:1" id="btn-delete-cal-log">Usuń</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EKSPORT EXCEL (CSV) Z WYBOREM KOLUMN ==================== -->
+  <div class="modal-backdrop" id="modal-csv-export">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 class="sheet-title">📊 Eksport Excel (CSV) — wybór danych</h2>
+        <button class="sheet-close" data-close="modal-csv-export">×</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px">
+        Zaznacz dokładnie te kolumny i sekcje, które mają znaleźć się w arkuszu dla produkcji:
+      </div>
+      <div class="btn-row" style="margin-bottom:6px">
+        <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-csv-select-all">Zaznacz wszystkie</button>
+        <button type="button" class="btn-secondary btn-sm" style="flex:1" id="btn-csv-select-basic">Podstawowe (rozliczenie)</button>
+      </div>
+
+      <div class="csv-cols-grid" id="csv-cols-grid"></div>
+
+      <div class="card" style="padding:10px;margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:7px;cursor:pointer">
+          <input type="checkbox" id="csv-inc-advances" checked style="width:17px;height:17px;accent-color:var(--accent)" />
+          <span>Dołącz rozliczenie zaliczek i saldo projektu</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer">
+          <input type="checkbox" id="csv-inc-calendar" checked style="width:17px;height:17px;accent-color:var(--accent)" />
+          <span>Dołącz podsumowanie dniówek z kalendarza</span>
+        </label>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-run-custom-csv" style="width:100%">📊 Pobierz gotowy Excel (.csv)</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FAKTURY TEGO KAFELKA ==================== -->
   <div class="modal-backdrop" id="modal-folder-receipts">
     <div class="sheet">
       <div class="sheet-header">
-        <h2 class="sheet-title" id="folder-receipts-title">🧾 Paragony kafelka</h2>
+        <h2 class="sheet-title" id="folder-receipts-title">🧾 Faktury kafelka</h2>
         <button class="sheet-close" data-close="modal-folder-receipts">×</button>
       </div>
 
-      <div class="btn-row" style="margin-bottom:12px">
-        <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-fr-scan-ai">🧾 Skanuj AI</button>
+      <div class="btn-row write-only" style="margin-bottom:12px">
+        <button type="button" class="btn-primary btn-sm" style="flex:1" id="btn-fr-scan-ai">🧾 Dodaj fakturę (AI)</button>
         <button type="button" class="btn-secondary btn-sm" id="btn-fr-manual">✍️ Ręcznie</button>
         <button type="button" class="btn-secondary btn-sm" id="btn-fr-attach-existing">🔗 Podepnij</button>
       </div>
@@ -908,7 +1727,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ITEM DETAILS (READ VIEW + QUICK ACTIONS) ==================== -->
+  <!-- ==================== MODAL: ITEM DETAILS ==================== -->
   <div class="modal-backdrop" id="modal-detail">
     <div class="sheet">
       <div class="sheet-header">
@@ -920,14 +1739,14 @@
         <img id="detail-photo-img" alt="Zdjęcie przedmiotu" />
       </div>
 
-      <div style="margin-bottom:10px">
+      <div class="write-only" style="margin-bottom:10px">
         <div class="form-label" style="margin-bottom:5px">Szybka zmiana statusu</div>
         <div class="status-bar-edit" id="detail-status-chips">
-          <button type="button" class="status-chip" data-st="kupione">Kupione</button>
-          <button type="button" class="status-chip" data-st="na_planie">Na planie</button>
-          <button type="button" class="status-chip" data-st="do_zwrotu">Do zwrotu</button>
-          <button type="button" class="status-chip" data-st="zwrocone">Zwrócone</button>
-          <button type="button" class="status-chip" data-st="zostaje">Zostaje</button>
+          <button type="button" class="status-chip" data-st="kupione" data-i18n="st_kupione">Kupione</button>
+          <button type="button" class="status-chip" data-st="na_planie" data-i18n="st_na_planie">Na planie</button>
+          <button type="button" class="status-chip" data-st="do_zwrotu" data-i18n="st_do_zwrotu">Do zwrotu</button>
+          <button type="button" class="status-chip" data-st="zwrocone" data-i18n="st_zwrocone">Zwrócone</button>
+          <button type="button" class="status-chip" data-st="zostaje" data-i18n="st_zostaje">Zostaje</button>
         </div>
       </div>
 
@@ -937,20 +1756,20 @@
       <div id="detail-notes-box" class="card hidden" style="margin-bottom:12px;font-size:13.5px"></div>
 
       <button class="btn-amber hidden" id="btn-detail-receipt" style="width:100%;margin-bottom:10px">
-        🧾 Pokaż zdjęcie paragonu (do zwrotu w kasie)
+        🧾 Pokaż zdjęcie faktury / rachunku
       </button>
 
-      <div class="grid-2" style="margin-bottom:8px">
+      <div class="grid-2 write-only" style="margin-bottom:8px">
         <button class="btn-primary" id="btn-detail-edit">✏️ Edytuj</button>
-        <button class="btn-secondary" id="btn-detail-share">📤 Wyślij (QR/Link)</button>
+        <button class="btn-secondary finance-only" id="btn-detail-share">📤 Wyślij (QR/Link)</button>
       </div>
-      <div class="grid-2" style="margin-bottom:8px">
+      <div class="grid-2 write-only" style="margin-bottom:8px">
         <button class="btn-secondary" id="btn-detail-move">📁 Przenieś</button>
         <button class="btn-secondary" id="btn-detail-copy-folder">📑 Kopiuj do kafelka</button>
       </div>
       <div class="grid-2">
         <button class="btn-secondary" id="btn-detail-copy">📋 Kopiuj opis</button>
-        <button class="btn-danger" id="btn-detail-delete">🗑️ Usuń</button>
+        <button class="btn-danger write-only" id="btn-detail-delete">🗑️ Usuń</button>
       </div>
     </div>
   </div>
@@ -981,7 +1800,7 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Zdjęcie w tle kafelka (opcjonalnie)</label>
+          <label class="form-label">Zdjęcie w tle kafelka (widać też po wejściu)</label>
           <div class="img-preview-box hidden" id="folder-preview-wrap">
             <img id="folder-preview-img" alt="Tło folderu" />
           </div>
@@ -1041,7 +1860,7 @@
             <option value="inne">Inne</option>
           </select>
         </div>
-        <div class="form-group">
+        <div class="form-group finance-only">
           <label class="form-label">Cena (zł)</label>
           <input class="form-input" type="number" step="0.01" id="batch-price" value="0" />
         </div>
@@ -1092,7 +1911,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: NEW / EDIT PROJECT (Z KOLOREM) ==================== -->
+  <!-- ==================== MODAL: NEW / EDIT PROJECT (Z KOLOREM I ZDJĘCIEM TŁA) ==================== -->
   <div class="modal-backdrop" id="modal-project">
     <div class="sheet">
       <div class="sheet-header">
@@ -1106,8 +1925,18 @@
           <input class="form-input" id="proj-name" required placeholder="np. Reklama Bank / Serial Netflix" />
         </div>
         <div class="form-group">
-          <label class="form-label">Kolor okna projektu</label>
+          <label class="form-label">Kolor okna projektu (i pola nazwy)</label>
           <div class="swatches-grid" id="project-color-swatches"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Zdjęcie w tle okna projektu (opcjonalnie)</label>
+          <div class="img-preview-box hidden" id="proj-preview-wrap">
+            <img id="proj-preview-img" alt="Tło projektu" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary btn-sm" id="btn-proj-pick-photo">📷 Wybierz zdjęcie tła</button>
+            <button type="button" class="btn-danger btn-sm hidden" id="btn-proj-clear-photo">Usuń zdjęcie</button>
+          </div>
         </div>
         <div class="grid-2">
           <div class="form-group">
@@ -1130,7 +1959,7 @@
             <input class="form-input" type="number" id="proj-days" value="30" min="1" max="365" />
           </div>
           <div class="form-group">
-            <label class="form-label">Budżet / Zaliczka (zł)</label>
+            <label class="form-label">Budżet bazowy (zł)</label>
             <input class="form-input" type="number" step="0.01" id="proj-budget" placeholder="opcjonalnie" />
           </div>
         </div>
@@ -1142,46 +1971,57 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: RECEIPT REVIEW / EDIT ==================== -->
+  <!-- ==================== MODAL: FAKTURA / ROZLICZENIE (Z RĘCZNYMI POZYCJAMI) ==================== -->
   <div class="modal-backdrop" id="modal-receipt-review">
     <div class="sheet">
       <div class="sheet-header">
-        <h2 class="sheet-title" id="receipt-modal-title">Paragon / Faktura</h2>
+        <h2 class="sheet-title" id="receipt-modal-title">🧾 Faktura / Rachunek</h2>
         <button class="sheet-close" data-close="modal-receipt-review">×</button>
       </div>
       <div id="receipt-review-loader" class="loader-box hidden">
         <div class="spinner"></div>
-        <div id="receipt-loader-msg">AI czyta paragon…</div>
+        <div id="receipt-loader-msg">AI czyta fakturę…</div>
       </div>
       <form id="form-receipt-save" class="hidden">
         <input type="hidden" id="rec-edit-id" />
         <div class="img-preview-box hidden" id="rec-preview-wrap">
-          <img id="rec-preview-img" alt="Podgląd paragonu" />
+          <img id="rec-preview-img" alt="Podgląd faktury" />
         </div>
         <div class="form-group hidden" id="rec-manual-photo-row">
-          <button type="button" class="btn-secondary btn-sm" id="btn-attach-manual-receipt-photo">📸 Dodaj / zmień zdjęcie paragonu</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-attach-manual-receipt-photo">📸 Dodaj / zmień zdjęcie faktury</button>
         </div>
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Sklep *</label>
-            <input class="form-input" id="rec-store" required placeholder="np. ZARA" />
+            <label class="form-label">Sklep / Sprzedawca *</label>
+            <input class="form-input" id="rec-store" required placeholder="np. ZARA / Castorama" />
           </div>
           <div class="form-group">
             <label class="form-label">Typ dokumentu</label>
             <select class="form-input" id="rec-type">
-              <option value="paragon">Paragon</option>
               <option value="faktura">Faktura VAT</option>
+              <option value="paragon">Paragon / Rachunek</option>
+              <option value="kaucja">Kaucja / Wypożyczenie</option>
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Przypisz paragon do kafelka (sklepu / rekwizytorni)</label>
-          <select class="form-input" id="rec-folder-select"></select>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Kafelek (sklep / rekwizytornia)</label>
+            <select class="form-input" id="rec-folder-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Forma płatności</label>
+            <select class="form-input" id="rec-payment-method">
+              <option value="gotowka">💵 Gotówka</option>
+              <option value="karta">💳 Karta</option>
+              <option value="przelew">🏦 Przelew</option>
+            </select>
+          </div>
         </div>
         <div class="form-group hidden" id="rec-edit-sync-items-wrap">
           <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
             <input type="checkbox" id="rec-edit-sync-items" checked style="width:17px;height:17px;accent-color:var(--accent)" />
-            <span>Przenieś też rzeczy z tego paragonu do wybranego kafelka</span>
+            <span>Przenieś też rzeczy z tej faktury do wybranego kafelka</span>
           </label>
         </div>
         <div class="grid-3">
@@ -1193,29 +2033,29 @@
             <label class="form-label">Zwrot do</label>
             <input class="form-input" type="date" id="rec-deadline" />
           </div>
-          <div class="form-group">
+          <div class="form-group finance-only">
             <label class="form-label">Suma (zł)</label>
             <input class="form-input" type="number" step="0.01" id="rec-total" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Nr paragonu / faktury (opcjonalnie)</label>
+          <label class="form-label">Nr faktury / dokumentu</label>
           <input class="form-input" id="rec-number" placeholder="np. FV/2027/01/01" />
         </div>
 
         <div id="rec-scan-items-section">
           <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px">
-            <strong class="form-label" style="margin:0">Pozycje z paragonu</strong>
-            <button type="button" class="btn-secondary btn-sm" id="btn-add-scan-row">+ Dodaj pozycję</button>
+            <strong class="form-label" style="margin:0" id="rec-items-heading">Pozycje na fakturze (możesz dopisywać ręcznie)</strong>
+            <button type="button" class="btn-secondary btn-sm" id="btn-add-scan-row">+ Dopisz pozycję</button>
           </div>
           <div id="scan-items-container"></div>
         </div>
 
         <div class="form-group" style="margin-top:8px">
-          <label class="form-label">Notatki</label>
-          <input class="form-input" id="rec-notes" placeholder="np. karta produkcji / zaliczka" />
+          <label class="form-label">Notatki / kaucja / rozliczenie</label>
+          <input class="form-input" id="rec-notes" placeholder="np. z zaliczki #1 / kaucja zwrotna" />
         </div>
-        <button type="submit" class="btn-primary" id="btn-save-receipt">💾 Zapisz paragon i pozycje</button>
+        <button type="submit" class="btn-primary" id="btn-save-receipt">💾 Zapisz fakturę i pozycje</button>
       </form>
     </div>
   </div>
@@ -1257,17 +2097,17 @@
         <div class="form-group">
           <label class="form-label">Status</label>
           <div class="status-bar-edit" id="item-status-chips">
-            <button type="button" class="status-chip" data-st="kupione">Kupione</button>
-            <button type="button" class="status-chip" data-st="na_planie">Na planie</button>
-            <button type="button" class="status-chip" data-st="do_zwrotu">Do zwrotu</button>
-            <button type="button" class="status-chip" data-st="zwrocone">Zwrócone</button>
-            <button type="button" class="status-chip" data-st="zostaje">Zostaje</button>
+            <button type="button" class="status-chip" data-st="kupione" data-i18n="st_kupione">Kupione</button>
+            <button type="button" class="status-chip" data-st="na_planie" data-i18n="st_na_planie">Na planie</button>
+            <button type="button" class="status-chip" data-st="do_zwrotu" data-i18n="st_do_zwrotu">Do zwrotu</button>
+            <button type="button" class="status-chip" data-st="zwrocone" data-i18n="st_zwrocone">Zwrócone</button>
+            <button type="button" class="status-chip" data-st="zostaje" data-i18n="st_zostaje">Zostaje</button>
           </div>
           <input type="hidden" id="item-status" value="kupione" />
         </div>
 
         <div class="grid-3">
-          <div class="form-group">
+          <div class="form-group finance-only">
             <label class="form-label">Cena (zł)</label>
             <input class="form-input" type="number" step="0.01" id="item-price" value="0" />
           </div>
@@ -1311,12 +2151,12 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Przypisany paragon / sklep</label>
+          <label class="form-label">Przypisana faktura / sklep</label>
           <select class="form-input" id="item-receipt-select"></select>
         </div>
 
         <div id="item-linked-receipt-box" class="hidden" style="margin-bottom:10px">
-          <button type="button" class="btn-amber btn-sm" style="width:100%" id="btn-view-linked-receipt">🧾 Pokaż zdjęcie paragonu</button>
+          <button type="button" class="btn-amber btn-sm" style="width:100%" id="btn-view-linked-receipt">🧾 Pokaż zdjęcie faktury</button>
         </div>
 
         <div class="form-group">
@@ -1370,38 +2210,38 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: EXPORT & BACKUP (WITH PHOTOS) ==================== -->
+  <!-- ==================== MODAL: EXPORT & BACKUP ==================== -->
   <div class="modal-backdrop" id="modal-export">
     <div class="sheet">
       <div class="sheet-header">
-        <h2 class="sheet-title">💾 Zapisz i eksportuj (ze zdjęciami)</h2>
+        <h2 class="sheet-title">💾 Zapisz i eksportuj</h2>
         <button class="sheet-close" data-close="modal-export">×</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">📊 Gotowy Excel (CSV) z wyborem kolumn</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
+          Wybierz dokładnie jakie kolumny, zaliczki i dniówki z kalendarza mają trafić do arkusza dla produkcji.
+        </div>
+        <button class="btn-primary" style="width:100%" id="btn-export-csv">📊 Wybierz kolumny i pobierz Excel</button>
       </div>
 
       <div class="card">
         <div style="font-weight:800;font-size:15px;margin-bottom:4px">📦 Pełna paczka ZIP ze zdjęciami (.zip)</div>
         <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-          Pobiera jedno archiwum zawierające: wszystkie zdjęcia rzeczy i paragonów (JPG), arkusz rozliczenia <b>CSV (Excel)</b>, wizualny <b>katalog HTML do druku/PDF</b> oraz pełną kopię JSON.
+          Wszystkie zdjęcia rzeczy i faktur (JPG), arkusz CSV, katalog HTML do druku/PDF i kopia JSON.
         </div>
         <div id="zip-progress-wrap" class="hidden">
           <div style="font-size:12px;font-weight:700" id="zip-progress-text">Pakuję zdjęcia…</div>
           <div class="progress-bar-wrap"><div class="progress-bar-fill" id="zip-progress-fill"></div></div>
         </div>
-        <button class="btn-primary" id="btn-export-zip">📦 Pobierz paczkę ZIP ze zdjęciami</button>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:800;font-size:15px;margin-bottom:4px">📊 Zestawienie CSV (polski Excel)</div>
-        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-          Szybka tabela dla produkcji z folderami, statusami, kwotami, terminami i linkami do zdjęć.
-        </div>
-        <button class="btn-secondary" style="width:100%" id="btn-export-csv">📊 Pobierz plik CSV</button>
+        <button class="btn-secondary" style="width:100%" id="btn-export-zip">📦 Pobierz paczkę ZIP ze zdjęciami</button>
       </div>
 
       <div class="card" style="margin-bottom:0">
-        <div style="font-weight:800;font-size:15px;margin-bottom:4px">🔄 Kopia zapasowa projektu (JSON ze zdjęciami)</div>
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">🔄 Kopia zapasowa projektu (JSON)</div>
         <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-          Zapisz cały projekt do pliku lub wczytaj wcześniej zapisaną kopię na dowolnym koncie.
+          Zapisz projekt do pliku lub wczytaj wcześniej zapisaną kopię.
         </div>
         <div class="grid-2">
           <button class="btn-secondary" id="btn-export-json">⬇️ Zapisz JSON</button>
@@ -1411,7 +2251,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SETTINGS & THEMES ==================== -->
+  <!-- ==================== MODAL: SETTINGS & THEMES (W TYM LUXURY + JĘZYK) ==================== -->
   <div class="modal-backdrop" id="modal-settings">
     <div class="sheet">
       <div class="sheet-header">
@@ -1421,10 +2261,18 @@
 
       <div class="status-pill" id="ai-status-pill">Sprawdzam status Skanera AI…</div>
 
+      <div class="form-label" style="margin-bottom:6px" data-i18n="menu_lang">Język</div>
+      <div class="lang-row" style="padding:0 0 12px">
+        <button type="button" class="lang-flag-btn active" data-lang-btn="pl">🇵🇱 PL</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="uk">🇺🇦 UA</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="en">🇬🇧 EN</button>
+        <button type="button" class="lang-flag-btn" data-lang-btn="de">🇩🇪 DE</button>
+      </div>
+
       <div class="form-label" style="margin-bottom:8px">Motyw graficzny</div>
       <div class="themes-grid" id="themes-grid"></div>
 
-      <button class="btn-secondary" id="btn-apply-palette-all" style="width:100%;margin-bottom:14px">
+      <button class="btn-secondary write-only" id="btn-apply-palette-all" style="width:100%;margin-bottom:14px">
         Zastosuj paletę motywu do wszystkich kafelków
       </button>
 
@@ -1475,7 +2323,7 @@
         <button class="sheet-close" data-close="modal-pin">×</button>
       </div>
       <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px">
-        Wpisz PIN, żeby odblokować skanowanie paragonów, hurtowe opisy AI i szukanie wizualne.
+        Wpisz PIN, żeby odblokować skanowanie faktur, hurtowe opisy AI i szukanie wizualne.
       </p>
       <form id="form-pin">
         <div class="form-group">
@@ -1486,17 +2334,40 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: APP QR + INSTALACJA PWA ==================== -->
+  <!-- ==================== MODAL: APP QR + INSTALACJA PWA (EKRAN POWITALNY) ==================== -->
   <div class="modal-backdrop" id="modal-app-qr">
     <div class="sheet" style="text-align:center">
       <div class="sheet-header">
-        <h2 class="sheet-title">📲 Kod QR i instalacja apki</h2>
+        <h2 class="sheet-title" data-i18n="pwa_title">📲 Zainstaluj ZWROTY na telefonie</h2>
         <button class="sheet-close" data-close="modal-app-qr">×</button>
       </div>
 
-      <p style="font-size:13px;color:var(--text-secondary);margin:0 0 10px">
-        Zeskanuj telefonem z ekipy, żeby otworzyć <b>ZWROTY</b> i dodać ikonę na ekran główny.
+      <p style="font-size:13px;color:var(--text-secondary);margin:0 0 10px" data-i18n="pwa_desc">
+        Dodaj ikonę na ekran główny, żeby apka działała pełnoekranowo bez paska przeglądarki.
       </p>
+
+      <div class="install-box" style="margin-bottom:12px">
+        <div class="install-tabs">
+          <button type="button" class="install-tab active" data-install-os="ios">🍎 iPhone (Safari)</button>
+          <button type="button" class="install-tab" data-install-os="android">🤖 Android (Chrome)</button>
+        </div>
+
+        <ol class="install-steps" id="install-steps-ios">
+          <li>Otwórz aplikację w przeglądarce <b>Safari</b>.</li>
+          <li>Kliknij ikonę <b>Udostępnij</b> (kwadrat ze strzałką w górę na dole).</li>
+          <li>Wybierz <b>„Do ekranu początkowego”</b> i kliknij <b>Dodaj</b>.</li>
+        </ol>
+
+        <ol class="install-steps hidden" id="install-steps-android">
+          <li>Otwórz stronę w przeglądarce <b>Chrome</b>.</li>
+          <li>Kliknij menu <b>⋮</b> w prawym górnym rogu ekranu.</li>
+          <li>Wybierz <b>„Zainstaluj aplikację”</b> (lub <b>„Dodaj do ekranu głównego”</b>).</li>
+        </ol>
+      </div>
+
+      <button type="button" class="btn-success hidden" id="btn-pwa-install" style="width:100%;margin-bottom:12px">
+        ⬇️ Zainstaluj aplikację teraz
+      </button>
 
       <div class="qr-box" id="app-qr-container"></div>
       <div class="app-qr-url" id="app-qr-url-label"></div>
@@ -1506,28 +2377,12 @@
         <button type="button" class="btn-secondary" id="btn-app-qr-copy">📋 Kopiuj link</button>
       </div>
 
-      <button type="button" class="btn-success hidden" id="btn-pwa-install" style="width:100%;margin-bottom:12px">
-        ⬇️ Zainstaluj aplikację teraz
-      </button>
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:4px 0 10px;cursor:pointer">
+        <input type="checkbox" id="chk-install-dont-show" style="width:17px;height:17px;accent-color:var(--accent)" />
+        <span data-i18n="pwa_dont_show">Nie pokazuj więcej przy uruchomieniu</span>
+      </label>
 
-      <div class="install-box">
-        <div class="install-tabs">
-          <button type="button" class="install-tab active" data-install-os="ios">🍎 iPhone (Safari)</button>
-          <button type="button" class="install-tab" data-install-os="android">🤖 Android (Chrome)</button>
-        </div>
-
-        <ol class="install-steps" id="install-steps-ios">
-          <li>Zeskanuj kod QR aparatem i otwórz link w <b>Safari</b>.</li>
-          <li>Kliknij ikonę <b>Udostępnij</b> (kwadrat ze strzałką w górę na dole).</li>
-          <li>Wybierz <b>„Do ekranu początkowego”</b> i kliknij <b>Dodaj</b>.</li>
-        </ol>
-
-        <ol class="install-steps hidden" id="install-steps-android">
-          <li>Zeskanuj kod QR i otwórz stronę w przeglądarce <b>Chrome</b>.</li>
-          <li>Kliknij menu <b>⋮</b> w prawym górnym rogu ekranu.</li>
-          <li>Wybierz <b>„Zainstaluj aplikację”</b> (lub <b>„Dodaj do ekranu głównego”</b>).</li>
-        </ol>
-      </div>
+      <button type="button" class="btn-secondary" data-close="modal-app-qr" style="width:100%" data-i18n="pwa_close">Rozumiem, zamknij</button>
     </div>
   </div>
 
@@ -1544,6 +2399,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

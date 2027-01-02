@@ -1,248 +1,129 @@
-// Cloudflare Pages Function: Gemini AI proxy for ZWROTY v2 (FILMBANDIT.STUDIO)
-// Route: /api/ai
-// Env vars on Cloudflare Pages:
-//   GEMINI_API_KEY  - klucz API z Google AI Studio
-//   AI_PIN          - opcjonalnie (domyślnie "1916")
-//   GEMINI_MODEL    - opcjonalnie (domyślnie "gemini-3.5-flash-lite")
-
-const HEADERS = {
-  "Content-Type": "application/json; charset=utf-8",
+// Cloudflare Pages Function: /api/ai
+const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, x-scan-pin",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
 };
 
-function jsonResp(status, payload) {
-  return new Response(JSON.stringify(payload), { status, headers: HEADERS });
+function jsonRes(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS }
+  });
 }
 
-function cleanJsonText(text) {
-  if (!text) return "";
-  return text
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
+export async function onRequestOptions() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
-async function callGemini({ apiKey, preferredModel, parts }) {
-  const preferred = preferredModel || "gemini-3.5-flash-lite";
-  const models = Array.from(new Set([preferred, "gemini-2.5-flash-lite", "gemini-2.5-flash"]));
+export async function onRequestGet({ env }) {
+  return jsonRes({ configured: Boolean(env.GEMINI_API_KEY) });
+}
 
-  let lastError = "Nieznany błąd API Gemini";
+export async function onRequestPost({ request, env }) {
+  try {
+    const apiKey = env.GEMINI_API_KEY;
+    const expectedPin = String(env.AI_PIN || "1916").trim();
 
-  for (const model of models) {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const res = await fetch(endpoint, {
+    if (!apiKey) {
+      return jsonRes({ error: "Brak zmiennej GEMINI_API_KEY w Cloudflare Pages." }, 500);
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const pin = String(body.pin || "").trim();
+
+    if (!pin || pin !== expectedPin) {
+      return jsonRes({ error: "Niepoprawny PIN." }, 401);
+    }
+
+    const action = body.action;
+    if (action === "verify_pin") {
+      return jsonRes({ ok: true });
+    }
+
+    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+    const endpoint =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) +
+      ":generateContent?key=" +
+      encodeURIComponent(apiKey);
+
+    let prompt = "";
+    const parts = [];
+
+    if (action === "scan_receipt") {
+      const defDays = Number(body.defaultReturnDays || 30);
+      prompt =
+        "Jesteś asystentem produkcji filmowej. Odczytaj polską fakturę VAT lub paragon ze zdjęcia i zwróć WYŁĄCZNIE poprawny obiekt JSON bez żadnego markdownu ani komentarza. " +
+        "Struktura JSON: {" +
+        '"store_name": "nazwa sklepu/sprzedawcy",' +
+        '"purchase_date": "YYYY-MM-DD",' +
+        '"document_type": "faktura" lub "paragon",' +
+        '"document_number": "numer faktury/paragonu lub pusty string",' +
+        '"payment_method": "gotowka" lub "przelew" lub "karta",' +
+        '"total_amount": liczba (brutto w PLN),' +
+        '"suggested_return_days": liczba (domyślnie ' + defDays + ', jeśli na kwicie widać inny termin zwrotu wpisz go),' +
+        '"items": [{"name": "czytelna polska nazwa produktu", "price": liczba jednostkowa brutto, "quantity": liczba całkowita, "size": "rozmiar lub pusty", "category": "odzież|obuwie|dodatki|rekwizyt|wnętrza|inne", "color": "kolor lub pusty", "ean": "kod lub pusty"}]' +
+        "}.";
+    } else if (action === "tag_item") {
+      const folderHint = body.folderName ? ` Folder/sklep: ${body.folderName}.` : "";
+      const batchHint = body.batchHint ? ` Dodatkowa wskazówka: ${body.batchHint}.` : "";
+      prompt =
+        "Jesteś asystentem działu kostiumów i rekwizytów na planie filmowym. Opisz przedmiot ze zdjęcia po polsku i zwróć WYŁĄCZNIE poprawny JSON bez markdownu." +
+        folderHint +
+        batchHint +
+        ' Struktura: {"name": "krótka konkretna nazwa po polsku", "category": "odzież|obuwie|dodatki|rekwizyt|wnętrza|inne", "color": "główny kolor", "size": "rozmiar jeśli widać na metce lub pusty", "ean": "kod kreskowy jeśli widać lub pusty", "tags": ["tag1","tag2","tag3"], "ai_description": "krótki opis cech szczególnych, materiału, fasonu"}.';
+    } else if (action === "find_item") {
+      const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 120) : [];
+      prompt =
+        "Porównaj przedmiot widoczny na zdjęciu z listą pozycji z projektu filmowego i znajdź najbardziej pasujące pozycje (max 5). Zwróć WYŁĄCZNIE JSON bez markdownu: " +
+        '{"detected_summary": "co widać na zdjęciu po polsku", "matches": [{"item_id": "dokładne id z listy", "confidence": liczba 0-100, "reason": "krótkie uzasadnienie po polsku"}]}. ' +
+        "Lista kandydatów: " +
+        JSON.stringify(candidates);
+    } else {
+      return jsonRes({ error: "Nieznana akcja AI: " + action }, 400);
+    }
+
+    parts.push({ text: prompt });
+    if (body.imageBase64) {
+      parts.push({
+        inline_data: {
+          mime_type: "image/jpeg",
+          data: body.imageBase64
+        }
+      });
+    }
+
+    const gemRes = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts }],
+        contents: [{ parts }],
         generationConfig: {
-          temperature: 0.15,
+          temperature: 0.2,
           responseMimeType: "application/json"
         }
       })
     });
 
-    if (res.status === 404) {
-      lastError = `Model ${model} niedostępny (404)`;
-      continue;
+    const gemJson = await gemRes.json().catch(() => ({}));
+    if (!gemRes.ok) {
+      const msg = gemJson?.error?.message || `Błąd Gemini API (${gemRes.status})`;
+      return jsonRes({ error: msg }, 502);
     }
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg = data?.error?.message || `HTTP ${res.status}`;
-      throw new Error(`Gemini (${model}): ${msg}`);
-    }
+    const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
 
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const cleaned = cleanJsonText(rawText);
+    let parsed;
     try {
-      return { parsed: JSON.parse(cleaned), model };
+      parsed = JSON.parse(cleaned);
     } catch {
-      throw new Error(`Nie udało się odczytać JSON z odpowiedzi AI: ${cleaned.slice(0, 180)}`);
-    }
-  }
-
-  throw new Error(lastError);
-}
-
-export async function onRequest(context) {
-  const { request, env } = context;
-  const method = request.method;
-
-  if (method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: HEADERS });
-  }
-
-  // Health/status check for Settings modal
-  if (method === "GET") {
-    return jsonResp(200, {
-      ok: true,
-      configured: !!env.GEMINI_API_KEY,
-      pinRequired: true
-    });
-  }
-
-  if (method !== "POST") {
-    return jsonResp(405, { error: "Tylko metoda GET lub POST." });
-  }
-
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return jsonResp(500, { error: "Brak zmiennej GEMINI_API_KEY w ustawieniach Cloudflare Pages." });
-  }
-
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResp(400, { error: "Niepoprawny JSON w zapytaniu." });
-  }
-
-  const expectedPin = String(env.AI_PIN || "1916").trim();
-  const suppliedPin = String(body?.pin || request.headers.get("x-scan-pin") || "").trim();
-  if (suppliedPin !== expectedPin) {
-    return jsonResp(401, { error: "Niepoprawny PIN do skanera AI.", pinRequired: true });
-  }
-
-  const {
-    action,
-    imageBase64,
-    mimeType = "image/jpeg",
-    candidates = [],
-    defaultReturnDays = 30,
-    folderName = "",
-    batchHint = ""
-  } = body || {};
-
-  if (action === "verify_pin") {
-    return jsonResp(200, { ok: true });
-  }
-
-  if (!imageBase64) {
-    return jsonResp(400, { error: "Brak zdjęcia do analizy." });
-  }
-
-  const imagePart = {
-    inlineData: {
-      mimeType,
-      data: imageBase64
-    }
-  };
-
-  try {
-    if (action === "scan_receipt") {
-      const today = new Date().toISOString().slice(0, 10);
-      const prompt = `Jesteś asystentem pionu kostiumów i rekwizytów na planie filmowym w Polsce.
-Przeanalizuj dokładnie zdjęcie polskiego paragonu lub faktury i zwróć WYŁĄCZNIE poprawny obiekt JSON (bez komentarzy).
-
-Zasady:
-- store_name: czytelna nazwa sklepu/marki (np. "ZARA", "H&M", "IKEA", "Leroy Merlin", "TK Maxx", "Castorama", "Reserved").
-- purchase_date: data zakupu w formacie YYYY-MM-DD (jeśli nieczytelna, użyj "${today}").
-- document_type: "faktura" jeśli to faktura VAT / FV, inaczej "paragon".
-- document_number: numer paragonu/faktury jeśli widoczny, inaczej "".
-- total_amount: łączna kwota brutto jako liczba (np. 349.90).
-- suggested_return_days: ile dni na zwrot daje zazwyczaj ta sieć w Polsce (np. IKEA=365, ZARA/H&M/Reserved/Massimo Dutti/COS/Pull&Bear=30, TK Maxx=28, Castorama/Leroy Merlin/Obi=30, jeśli na paragonie podano inny termin użyj tego z paragonu, w razie wątpliwości ${defaultReturnDays}).
-- items: tablica wszystkich pozycji zakupowych. Dla każdej pozycji:
-  - name: czytelna nazwa po polsku (rozwiń skróty z paragonu jeśli oczywiste, np. "MARYN CZAR M" -> "Marynarka czarna M")
-  - price: cena jednostkowa brutto jako liczba (uwzględnij rabaty przypisane do tej pozycji!)
-  - quantity: liczba sztuk (int, domyślnie 1)
-  - category: jedna z ["odzież", "obuwie", "dodatki", "rekwizyt", "wnętrza", "inne"]
-  - color: kolor jeśli wynika z opisu, inaczej ""
-  - size: rozmiar jeśli widać (np. "M", "42", "38"), inaczej ""
-  - ean: kod produktu / EAN jeśli wydrukowany przy pozycji, inaczej ""
-
-Format JSON:
-{
-  "store_name": "",
-  "purchase_date": "YYYY-MM-DD",
-  "document_type": "paragon",
-  "document_number": "",
-  "total_amount": 0,
-  "suggested_return_days": 30,
-  "items": [
-    {
-      "name": "",
-      "price": 0,
-      "quantity": 1,
-      "category": "odzież",
-      "color": "",
-      "size": "",
-      "ean": ""
-    }
-  ]
-}`;
-
-      const { parsed, model } = await callGemini({
-        apiKey,
-        preferredModel: env.GEMINI_MODEL,
-        parts: [{ text: prompt }, imagePart]
-      });
-      return jsonResp(200, { ok: true, model, data: parsed });
+      parsed = { raw: rawText };
     }
 
-    if (action === "tag_item") {
-      const ctxLines = [];
-      if (folderName) ctxLines.push(`Kontekst folderu/sklepu: "${folderName}".`);
-      if (batchHint) ctxLines.push(`Wskazówka użytkownika do opisu: "${batchHint}".`);
-      const extraCtx = ctxLines.length ? "\n" + ctxLines.join("\n") + "\n" : "";
-
-      const prompt = `Jesteś asystentem garderoby i rekwizytorni filmowej.${extraCtx}
-Spójrz na zdjęcie przedmiotu (ubrania, butów, dodatku lub rekwizytu) i opisz go po polsku tak, aby był uporządkowany w katalogu i łatwy do znalezienia przy zwrocie.
-Zwróć WYŁĄCZNIE poprawny JSON:
-{
-  "name": "Krótka, konkretna nazwa przedmiotu (np. Marynarka czarna dwurzędowa / Wazon ceramiczny beżowy)",
-  "category": "odzież | obuwie | dodatki | rekwizyt | wnętrza | inne",
-  "color": "główny kolor po polsku (np. czarny, beżowy, granatowy, złoty)",
-  "size": "rozmiar jeśli widać metkę na zdjęciu, inaczej pusty string",
-  "ean": "kod kreskowy/EAN jeśli wyraźnie widać cyfry na metce, inaczej pusty string",
-  "tags": ["5 do 8 konkretnych słów kluczowych: materiał, krój, detale, marka jeśli widać"],
-  "ai_description": "Jedno konkretne, uporządkowane zdanie opisujące cechy szczególne (materiał, guziki, wzór, kształt, marka) pomocne przy szukaniu wizualnym."
-}`;
-
-      const { parsed, model } = await callGemini({
-        apiKey,
-        preferredModel: env.GEMINI_MODEL,
-        parts: [{ text: prompt }, imagePart]
-      });
-      return jsonResp(200, { ok: true, model, data: parsed });
-    }
-
-    if (action === "find_item") {
-      const compact = (Array.isArray(candidates) ? candidates : []).slice(0, 180);
-      const prompt = `Jesteś asystentem zwrotów na planie filmowym.
-Użytkownik zrobił zdjęcie fizycznego przedmiotu (ubrania lub rekwizytu) i chce znaleźć, która pozycja z poniższej listy zakupów w projekcie odpowiada temu przedmiotowi (żeby szybko otworzyć szczegóły, folder i właściwy paragon).
-
-Oto lista przedmiotów zapisanych w projekcie (JSON):
-${JSON.stringify(compact)}
-
-Przeanalizuj dokładnie zdjęcie (typ rzeczy, kolor, fason, materiał, markę/metkę jeśli widać) i dopasuj maksymalnie 4 najbardziej pasujące pozycje z listy (posortowane od najwyższego dopasowania).
-Jeśli nic nie pasuje sensownie, zwróć pustą tablicę matches.
-
-Zwróć WYŁĄCZNIE poprawny JSON:
-{
-  "detected_summary": "Co widzisz na zdjęciu (krótko po polsku, 1 zdanie)",
-  "matches": [
-    {
-      "item_id": "dokładne id z listy",
-      "confidence": 85,
-      "reason": "Krótkie wyjaśnienie po polsku dlaczego pasuje (np. czarna marynarka, folder ZARA)"
-    }
-  ]
-}`;
-
-      const { parsed, model } = await callGemini({
-        apiKey,
-        preferredModel: env.GEMINI_MODEL,
-        parts: [{ text: prompt }, imagePart]
-      });
-      return jsonResp(200, { ok: true, model, data: parsed });
-    }
-
-    return jsonResp(400, { error: `Nieznana akcja: ${action}` });
+    return jsonRes({ ok: true, data: parsed });
   } catch (err) {
-    return jsonResp(500, { error: err.message || "Błąd połączenia z AI." });
+    return jsonRes({ error: err?.message || "Błąd wewnętrzny funkcji AI" }, 500);
   }
 }
